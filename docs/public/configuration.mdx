@@ -200,6 +200,8 @@ The worker uses an isolated `codex app-server` session for observations and summ
 | `CLAUDE_MEM_OPENROUTER_API_KEY`              | —                           | OpenRouter API key ([get key](https://openrouter.ai/keys)) |
 | `CLAUDE_MEM_OPENROUTER_API_KEYS`             | —                           | Optional: more keys to rotate through when one is rate-limited, spent or refused ([Multi-Key Rotation](usage/multi-key-rotation)). Never used on the cmem.ai gateway |
 | `CLAUDE_MEM_OPENROUTER_MODEL`                | `cohere/north-mini-code:free` | Model identifier (supports 100+ models) |
+| `CLAUDE_MEM_OPENROUTER_OBSERVATION_BATCH_SIZE` | `8` | Maximum consecutive same-context observations combined per request (1–32). Set to 1 to disable batching. |
+| `CLAUDE_MEM_OPENROUTER_OBSERVATION_BATCH_MAX_CHARS` | `32000` | Maximum combined prompt characters when adding queued observations. Image-bearing and oversized observations are processed separately. |
 | `CLAUDE_MEM_OPENROUTER_BASE_URL`             | —                           | Optional: custom OpenAI-compatible base URL (DeepSeek, LM Studio, [IO Intelligence](https://io.net)). Settings file or environment only; the viewer displays it read-only |
 | `CLAUDE_MEM_OPENROUTER_SITE_URL`             | —                           | Optional: URL for analytics           |
 | `CLAUDE_MEM_OPENROUTER_REASONING_EFFORT`     | —                           | Optional: `none`, `minimal`, `low`, `medium` or `high`, openrouter.ai only ([details](usage/openrouter-provider#settings)) |
