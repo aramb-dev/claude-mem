@@ -3,6 +3,9 @@
 This checkout tracks our changes on top of upstream claude-mem. `origin` is the
 public aramb-dev fork and `upstream` is the original project. The current base
 is upstream v17.2.0; our branch is `aramb/openrouter-batching`.
+The first fork release is `17.2.1-aramb.1`. Increment the package version and
+rebuild for every release: the plugin manager compares versions and can skip
+new commits with an unchanged version.
 
 The OpenRouter observer can combine consecutive, already-queued observations
 with the same context. The batch defaults to 8 observations and 32,000 prompt
