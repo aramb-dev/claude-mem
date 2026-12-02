@@ -1542,6 +1542,9 @@
     .settings-categories a:hover { background: var(--color-bg-control-hover); color: var(--color-text-primary); }
     /* The category shown: green tint and words, and a 3px edge at its start (more than colour, WCAG 1.4.1), as the bar's places. */
     .settings-categories a[aria-current="page"] { background: var(--color-tone-green-bg); box-shadow: inset 3px 0 0 var(--color-tone-green); color: var(--color-tone-green); font-weight: 620; }
+    .settings-categories a[aria-current="page"] { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 8px; }
+    .settings-category-name { min-width: 0; }
+    .settings-category-description { grid-column: 1 / -1; color: var(--color-text-secondary); font-size: 12px; font-weight: 400; line-height: 1.35; }
     .settings-category-hint { color: var(--color-text-secondary); font-size: 13px; font-weight: 500; }
     .settings-categories a[aria-current="page"] .settings-category-hint { color: inherit; }
     .settings-category-select { display: none; }
@@ -1551,7 +1554,7 @@
     /* One category: its heading, then a form row per field, a line between each. */
     .settings-category-panel { display: flex; flex-direction: column; }
     .settings-category-panel[hidden] { display: none; }
-    .settings-category-heading { margin-bottom: 6px; }
+    .settings-category-heading { margin-bottom: 10px; padding-bottom: 18px; border-bottom: 1px solid var(--color-border-secondary); }
     .settings-category-heading p { margin: 6px 0 0; color: var(--color-text-secondary); font-size: 15px; line-height: 1.5; }
     .settings-category-panel > :not(.settings-category-heading) { padding: 15px 0; border-top: 1px solid var(--color-border-secondary); }
     .settings-category-panel > .settings-category-heading + * { border-top: 0; }
@@ -1578,6 +1581,12 @@
     .settings-page .toggle-group > .toggle-row + .toggle-row { margin-top: 15px; padding-top: 15px; border-top: 1px solid var(--color-border-secondary); }
     .settings-page .toggle-switch { min-height: 44px; }
     .settings-page .display-subsection { display: flex; flex-direction: column; gap: 15px; }
+    .settings-advanced-options summary { display: flex; align-items: center; gap: 8px; min-height: 44px; color: var(--color-text-secondary); font-size: 15px; font-weight: 600; cursor: pointer; list-style: none; }
+    .settings-advanced-options summary::-webkit-details-marker { display: none; }
+    .settings-advanced-options summary::before { content: '+'; display: grid; place-items: center; width: 24px; height: 24px; border: 1px solid var(--color-border-primary); border-radius: 7px; font-size: 18px; font-weight: 400; }
+    .settings-advanced-options[open] summary::before { content: '−'; }
+    .settings-advanced-options > .form-field { margin-top: 18px; }
+    .settings-advanced-options summary:focus-visible { outline: 3px solid var(--color-accent-focus); outline-offset: 2px; border-radius: 6px; }
 
     /* "Saved context preview · Open preview →": one link from every category, in view at every width without scrolling
        (under the column, above the footer held at the foot of a 1440x844 window). Its sentence describes the link. */

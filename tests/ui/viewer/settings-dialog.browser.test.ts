@@ -197,7 +197,7 @@ const english = (words: string) => words;
 
     expect(layout).toEqual({
       title: 'Memory settings', crumb: 'Memory', crumbHref: timelineHash(),
-      categories: SETTINGS_SECTIONS.map(section => settingsHash(section)), current: 'Loading', shownPanels: ['Loading'], dialogs: 0,
+      categories: SETTINGS_SECTIONS.map(section => settingsHash(section)), current: 'Session start', shownPanels: ['Session start'], dialogs: 0,
     });
     expect(clean).toEqual({ changes: 'No changes to save.', saveDimmed: 'true', saveDisabled: false });
     expect(unloadWhenClean).toBe(false);
@@ -269,7 +269,7 @@ const english = (words: string) => words;
     }
     await setWidth(page, 1440);
     const historyBefore = await evaluate('history.length');
-    await evaluate(showSection('Display'));
+    await evaluate(showSection('Context display'));
     await until(page, `location.hash === ${JSON.stringify(settingsHash('display'))}`, 'Choosing Display');
     const fromColumn = { ...(await shown()), history: await evaluate('history.length') };
     // Deep in a long category, another one opens at its heading, not part-way down.
@@ -321,7 +321,7 @@ const english = (words: string) => words;
 
     const desktop = { column: true, select: false, preview: true, previewHref: contextPreviewHash() };
     expect(widths).toEqual({ 1440: desktop, 1024: desktop, 768: desktop });
-    expect(fromColumn).toEqual({ hash: settingsHash('display'), panel: ['Display'], select: 'display', current: 'Display', history: historyBefore });
+    expect(fromColumn).toEqual({ hash: settingsHash('display'), panel: ['Context display'], select: 'display', current: 'Context display', history: historyBefore });
     expect(deepInProvider.top).toBeGreaterThan(0);
     expect(advancedOpened).toEqual({ top: 0, headingInView: true });
     expect(phone).toEqual({ column: false, select: true, preview: true, previewHref: contextPreviewHash() });
@@ -361,7 +361,7 @@ const english = (words: string) => words;
     const { evaluate, settle } = page;
     const count = `${field('Count')}.querySelector('input')`;
     const footerLine = () => evaluate(`document.querySelector('.settings-changes')?.textContent ?? document.querySelector('.save-status').textContent`);
-    await evaluate(showSection('Display'));
+    await evaluate(showSection('Context display'));
     await until(page, `location.hash === ${JSON.stringify(settingsHash('display'))}`, 'Choosing Display');
     await evaluate(setValue(count, '5')); await settle();
     const before = await footerLine();
