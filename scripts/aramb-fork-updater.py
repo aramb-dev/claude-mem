@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tomllib
 import urllib.request
 
 HOME = Path.home()
@@ -82,6 +83,10 @@ def main():
     known = json.loads((HOME / '.claude/plugins/known_marketplaces.json').read_text())['thedotmack']
     if known.get('source') != EXPECTED or Path(known.get('installLocation', '')) != MARKETPLACE:
         raise RuntimeError('Marketplace no longer matches the configured fork; refusing to update')
+    with (HOME / '.codex/config.toml').open('rb') as config:
+        codex_marketplace = tomllib.load(config).get('marketplaces', {}).get('claude-mem-local', {})
+    if codex_marketplace.get('source_type') != 'local' or Path(codex_marketplace.get('source', '')) != MARKETPLACE:
+        raise RuntimeError('Codex marketplace no longer points to the fork; refusing to update')
     settings = json.loads((DATA / 'settings.json').read_text())
     if settings.get('env', settings).get('CLAUDE_MEM_AUTO_UPDATE') != 'false':
         raise RuntimeError('Upstream auto-update is not explicitly disabled; refusing to update')
