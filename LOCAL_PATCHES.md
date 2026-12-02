@@ -27,3 +27,12 @@ local modifications; this repository preserves our source and build.
 The root typecheck currently reports 86 errors in this dependency setup, with
 the same errors on the unmodified v17.2.0 source. Track this separately from
 changes made here.
+
+On this Mac, the `dev.aramb.claude-mem-fork-update` LaunchAgent runs
+`scripts/aramb-fork-updater.py` hourly. It checks the fork marketplace and
+updates both plugin installations when the observer is idle, then shares the
+installed copy when the files match. The upstream claude-mem updater and
+marketplace auto-update are disabled to prevent competing installations.
+Failures are recorded in `~/.claude-mem/logs/aramb-fork-update.log`. The job
+requires the worker on port 37701 and defers when it cannot confirm idleness.
+After a new plugin version is installed, restart the host apps to load it.

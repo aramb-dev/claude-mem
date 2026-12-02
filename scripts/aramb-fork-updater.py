@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""Refresh the claude-mem fork marketplace and both local plugin installs."""
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import urllib.request
+
+HOME = Path.home()
+DATA = HOME / '.claude-mem'
+CLAUDE = '/opt/homebrew/bin/claude'
+CODEX = '/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex'
+MARKETPLACE = HOME / '.claude/plugins/marketplaces/thedotmack-aramb'
+EXPECTED = {'source': 'github', 'repo': 'aramb-dev/claude-mem', 'ref': 'aramb/openrouter-batching'}
+os.environ['PATH'] = '/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:' + os.environ.get('PATH', '')
+
+
+def run(*command):
+    result = subprocess.run(command, text=True, capture_output=True, timeout=300)
+    if result.returncode:
+        raise RuntimeError(f'{command[1]} failed ({result.returncode}): {result.stderr.strip()[-500:]}')
+    print(result.stdout.strip(), flush=True)
+
+
+def is_idle():
+    with urllib.request.urlopen('http://127.0.0.1:37701/api/processing-status', timeout=3) as response:
+        status = json.load(response)
+    return status.get('isProcessing') is False and status.get('queueDepth') == 0
+
+
+def files_in(path):
+    files = {}
+    for directory, dirs, names in os.walk(path, followlinks=False):
+        if Path(directory) == path and '.in_use' in dirs:
+            dirs.remove('.in_use')
+        for name in sorted(dirs + names):
+            item = Path(directory) / name
+            relative = item.relative_to(path)
+            if str(relative) == '.in_use':
+                continue
+            if item.is_symlink():
+                files[str(relative)] = ('link', os.readlink(item))
+            elif item.is_file():
+                files[str(relative)] = ('file', hashlib.sha256(item.read_bytes()).hexdigest())
+    return files
+
+
+def share_install(version):
+    if not re.fullmatch(r'[0-9A-Za-z.+-]+', version):
+        raise RuntimeError('Unsafe plugin version')
+    claude = HOME / '.claude/plugins/cache/thedotmack/claude-mem' / version
+    codex = HOME / '.codex/plugins/cache/claude-mem-local/claude-mem' / version
+    if not codex.exists():
+        run(CODEX, 'plugin', 'add', 'claude-mem@claude-mem-local', '--json')
+    if codex.is_symlink() and codex.resolve() == claude.resolve():
+        return
+    if not claude.is_dir() or not codex.is_dir() or codex.is_symlink() or files_in(claude) != files_in(codex):
+        raise RuntimeError('Plugin copies differ; leaving both intact for review')
+    temporary = codex.with_name(codex.name + '.consolidating')
+    if temporary.exists():
+        raise RuntimeError('Unfinished consolidation requires review')
+    codex.rename(temporary)
+    try:
+        codex.symlink_to(claude, target_is_directory=True)
+        if codex.resolve() != claude.resolve():
+            raise RuntimeError('Shared install link does not resolve')
+    except Exception:
+        if codex.is_symlink():
+            codex.unlink()
+        temporary.rename(codex)
+        raise
+    shutil.rmtree(temporary)
+    print(f'Codex and Claude Code share {version}.', flush=True)
+
+
+def main():
+    known = json.loads((HOME / '.claude/plugins/known_marketplaces.json').read_text())['thedotmack']
+    if known.get('source') != EXPECTED or Path(known.get('installLocation', '')) != MARKETPLACE:
+        raise RuntimeError('Marketplace no longer matches the configured fork; refusing to update')
+    settings = json.loads((DATA / 'settings.json').read_text())
+    if settings.get('env', settings).get('CLAUDE_MEM_AUTO_UPDATE') != 'false':
+        raise RuntimeError('Upstream auto-update is not explicitly disabled; refusing to update')
+    if not is_idle():
+        print('Observer is busy; update deferred.', flush=True)
+        return
+    run(CLAUDE, 'plugin', 'marketplace', 'update', 'thedotmack', '--json')
+    if not is_idle():
+        print('Observer became busy; installation deferred.', flush=True)
+        return
+    run(CLAUDE, 'plugin', 'update', 'claude-mem@thedotmack', '--json')
+    version = json.loads((MARKETPLACE / 'plugin/package.json').read_text())['version']
+    share_install(version)
+
+
+if __name__ == '__main__':
+    try:
+        DATA.mkdir(mode=0o700, exist_ok=True)
+        with (DATA / 'aramb-fork-updater.lock').open('a') as lock:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                print('Another fork update is running.', flush=True)
+                sys.exit(0)
+            main()
+    except Exception as error:
+        print(f'Fork update failed: {error}', file=sys.stderr, flush=True)
+        sys.exit(1)
