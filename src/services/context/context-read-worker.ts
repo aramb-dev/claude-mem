@@ -6,7 +6,6 @@ import { ModeManager } from '../domain/ModeManager.js';
 import { resolveRuntimeContext } from '../hooks/runtime-selector.js';
 import { SQLITE_BUSY_TIMEOUT_MS, openReaderDatabase } from '../sqlite/connection.js';
 import { projectReadKeys } from '../sqlite/project-read-keys.js';
-import { getWorkStateEntries, scopeWorkStateEntries } from '../sqlite/work-state.js';
 import { SessionSearch } from '../sqlite/SessionSearch.js';
 import { countObservationsByProjects } from './ObservationCompiler.js';
 import { generateContextWithStats } from './ContextBuilder.js';
@@ -58,11 +57,6 @@ async function execute(request: ContextReadRequest): Promise<unknown> {
       return generateContextWithStats(request.input.context, request.input.forHuman, { config: request.input.config });
     case 'readKeys':
       return readDatabase(db => projectReadKeys(db, request.input.projects));
-    case 'workState':
-      return readDatabase(db => scopeWorkStateEntries(
-        getWorkStateEntries(db, projectReadKeys(db, request.input.projects), undefined, request.input.localDeviceId),
-        request.input.projects,
-      ));
     case 'hasObservations':
       return readDatabase(db => countObservationsByProjects({ db }, request.input.projects, request.input.platformSource) > 0);
     case 'projectsForCwd':

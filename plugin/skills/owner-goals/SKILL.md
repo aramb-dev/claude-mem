@@ -100,7 +100,7 @@ bun "${CLAUDE_SKILL_DIR}/../request-progress/scripts/request-groups.mjs" dismiss
 
 ## Or update the saved goals
 
-When Goals were saved before (the saved `owner-goals.json`, or `work_state_read` with `list: "owner-goals"`), update them instead of mapping the whole window again. In step 1, add `--since "<YYYY-MM-DD HH:MM>"`, the saved `generated_at` as a local minute: the script also writes `new-owner-prompts.md` with only the prompts from that minute on. If it holds no prompts, save the saved goals again with a new `generated_at`. Otherwise save `focus-areas.json` and `dismissed-rules.json` as in step 2, read only `new-owner-prompts.md` and update the saved goals JSON:
+When Goals were saved before in `owner-goals.json`, update them instead of mapping the whole window again. In step 1, add `--since "<YYYY-MM-DD HH:MM>"`, the saved `generated_at` as a local minute: the script also writes `new-owner-prompts.md` with only the prompts from that minute on. If it holds no prompts, save the saved goals again with a new `generated_at`. Otherwise save `focus-areas.json` and `dismissed-rules.json` as in step 2, read only `new-owner-prompts.md` and update the saved goals JSON:
 
 - put each new statement through the three tests, in order; re-rank focus areas by recency × repetition × intensity, add new focus areas, asks and rules, and drop what the new prompts show is done or replaced;
 - keep each kept item's `title` exactly as it was, so the requests already linked to it stay linked; a goal that really changed gets a new title;
@@ -131,7 +131,7 @@ It saves through the local claude-mem worker:
 - the `owner-goals` work-state list, one list per computer. List state: `human_summary`, `generated_at`, `window_days`, `source_prompt_count`, `map_path`. One item per focus area and ask: `task` ("Focus area: …" or "Ask: …"), `status`, `goal_kind` (`focus-area` or `ask`), `rank`, `title`, the area's `goal` or the ask's `focus_area`, `focus_area_id`, `latest_at`, `times_asked`, and `evidence` (one `YYYY-MM-DD HH:MM | quote` line per quote);
 - rules go to My Rules as suggestions: the build story's preferences in `~/.claude-mem/work-view/story.json` (`--ledger-dir` for another folder), replacing the rules an earlier save put there.
 
-Items from the previous run that are not in this one are marked dropped, so each run replaces the last snapshot. `work_state_read` with `list: "owner-goals"` shows the saved items as text.
+Items from the previous run that are not in this one are marked dropped, so each run replaces the last snapshot.
 
 With `--start` and `--end`, the list state also records `period_start` and `period_end`. A range that ends before today is a past month: it is saved to `owner-goals/<start>` (for example `owner-goals/2025-11-18`) as history. That list and its items are saved done, so its asks never show as open, and the current `owner-goals` list is left alone. A past month suggests no focus areas and no rules. A range that reaches today saves to `owner-goals` as usual. No goals list, current or past, appears in session-start context or among the request cards.
 

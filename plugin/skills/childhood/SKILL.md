@@ -10,7 +10,7 @@ Stay with a release after it ships. Verify what users receive and what productio
 ## Establish the release
 
 - Identify the repository, release version, immutable tag commit, merge commit, production deployment, and affected delivery surfaces. Use the release receipt and actual provider/registry state; do not guess from the current branch or today's latest build.
-- Record the release, observation start/end, checks, findings, and next action with `work_state_write` when available. Keep announcements and unrelated infrastructure failures distinguishable from product regressions.
+- Keep the release, observation start/end, checks, findings, and next action in the conversation. Keep announcements and unrelated infrastructure failures distinguishable from product regressions.
 - Carry forward existing authorization. Monitoring does not itself authorize another release, rollback, production migration, or external announcement. Prepare and validate a concrete fix before requesting any authorization still missing.
 
 ## Verify the delivered release
@@ -36,7 +36,7 @@ Publication can lag behind a successful command. An exact-version 404 or stale d
   - **Hours 1–6:** do a fresh sweep of every affected surface every 30 minutes.
   - **Hours 6–24:** do a fresh sweep every 2 hours, then a final sweep at the 24-hour mark.
   - Any new finding, pending signal, or shipped repair returns that surface to first-hour polling until it settles.
-- Keep individual in-session waits at most 60 seconds so user steering and progress updates remain responsive. For the longer gaps, do not hold a session open waiting: use the host's scheduled check, wake-up, or CI/PR notification where available, and record the next check time with `work_state_write`. If there is no way to come back, report the window as still open with the next check due, not as clean. An unavailable API is a coverage gap, not evidence that the release is healthy.
+- Keep individual in-session waits at most 60 seconds so user steering and progress updates remain responsive. For longer gaps, use the host's scheduled check, wake-up, or CI/PR notification where available. If there is no way to come back, report the window as still open with the next check due, not as clean. An unavailable API is a coverage gap, not evidence that the release is healthy.
 - Verify each finding before changing code. Distinguish a release regression, a pre-existing issue, an operational failure, and a resolved/transient signal; give each its own evidence and next action.
 - For a verified claude-mem release regression, pull back the promotion with the **Pull back a bad release** bullet in [version-bump](../version-bump/SKILL.md) step 13. A pull-back downgrades no install and is part of the release already authorized, so it needs no new authorization. Then ship the fix as a new patch release, as the next bullet describes.
 - Make focused fixes, run checks appropriate to the change, and use the repository's normal PR/release/deployment process. Use [babysit](../babysit/SKILL.md) for a repair PR and [version-bump](../version-bump/SKILL.md) when a new claude-mem release is authorized. Published versions and existing tags stay immutable.

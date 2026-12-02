@@ -14,6 +14,10 @@ characters; image-bearing and oversized events remain separate. Configure
 `CLAUDE_MEM_OPENROUTER_OBSERVATION_BATCH_MAX_CHARS` in claude-mem settings.
 Set the size to 1 to disable batching. This does not wait for a full batch.
 
+This fork removes the agent-facing work-state read and write tools, work-state
+injection and guidance, and the auto-clear hook that asked agents to save
+work state. Existing records and the internal storage used by My Work remain.
+
 To build after changing source, install the project's dependencies and run
 `pnpm run build`. The executable worker bundle is
 `plugin/scripts/worker-service.cjs`. Building does not install the bundle or

@@ -1,7 +1,6 @@
 import { existsSync } from 'node:fs';
 import { Worker } from 'node:worker_threads';
 import type { ContextReadMethods, ContextReadReply, ContextReadRequest, ContextReadResult, ContextRenderRequest } from './ContextReadProtocol.js';
-import type { WorkStateEntry } from '../sqlite/work-state.js';
 import type { ObservationSearchResult, SearchOptions, SessionSummarySearchResult, UserPromptSearchResult } from '../sqlite/types.js';
 import { CONTEXT_PLACEHOLDER_NONCE } from '../../shared/context-cache.js';
 
@@ -98,10 +97,6 @@ export class ContextReadWorkerClient {
 
   async readKeys(projects: string[]): Promise<string[]> {
     return this.request('readKeys', { projects });
-  }
-
-  async workState(projects: string[], localDeviceId = ''): Promise<WorkStateEntry[]> {
-    return this.request('workState', { projects, localDeviceId });
   }
 
   async hasObservations(projects: string[], platformSource?: string): Promise<boolean> {

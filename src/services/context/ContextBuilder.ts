@@ -114,8 +114,6 @@ function initializeDatabase(): Database | null {
 interface AgentLeadSections {
   /** The observer/sync health warning, or `''` when healthy or opted out. */
   healthWarning: string;
-  /** The open work-state lists, or `''` (ContextInput.workStateSection). */
-  workStateSection: string;
 }
 
 /**
@@ -178,7 +176,7 @@ function buildAgentContextOutput(
 ): string {
   const parts = selectContextParts(observations, summaries, config, cwd, sessionId);
   const output: string[] = [...renderHeader(config, false)];
-  for (const section of [leads.healthWarning, leads.workStateSection]) {
+  for (const section of [leads.healthWarning]) {
     if (section) output.push(section, '');
   }
   output.push(...renderPreviouslySection(parts.priorMessages, false));
@@ -549,13 +547,12 @@ export function renderContextFromRows(
 ): { text: string; stats: ContextInjectStats | null } {
   const { observations, summaries } = rows;
   const { config, cwd } = scope;
-  const workStateSection = input?.workStateSection ?? '';
 
   if (observations.length === 0 && summaries.length === 0) {
     return {
       text: forHuman
         ? prependObserverHealthWarning(healthWarningForContext(input, true), renderHumanEmptyState(renderHeader(config, true)))
-        : renderAgentEmptyState(renderHeader(config, false), [healthWarningForContext(input), workStateSection]),
+        : renderAgentEmptyState(renderHeader(config, false), [healthWarningForContext(input)]),
       stats: null,
     };
   }
@@ -570,7 +567,7 @@ export function renderContextFromRows(
     // terminal preview paints this same warning red after truncating (#4252).
     healthWarningForContext(input),
     (items, cfg, healthWarning) =>
-      buildAgentContextOutput(items, summaries, cfg, cwd, input?.session_id, { healthWarning, workStateSection }),
+      buildAgentContextOutput(items, summaries, cfg, cwd, input?.session_id, { healthWarning }),
     input?.full
       ? Number.POSITIVE_INFINITY
       : CONTEXT_OUTPUT_LIMIT - (input?.reserveChars ?? 0),
@@ -677,8 +674,7 @@ export async function generateContextWithStats(
   const scope = resolveContextScope(input, options.config);
   const rawDb = initializeDatabase();
   if (!rawDb) {
-    const workStateSection = forHuman ? '' : input?.workStateSection ?? '';
-    return { text: [healthWarningForContext(input, forHuman), workStateSection].filter(Boolean).join('\n\n'), stats: null };
+    return { text: healthWarningForContext(input, forHuman), stats: null };
   }
 
   try {

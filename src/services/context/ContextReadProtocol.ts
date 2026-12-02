@@ -1,6 +1,5 @@
 import type { ContextConfig, ContextInput } from './types.js';
 import type { ContextInjectStats } from './ContextBuilder.js';
-import type { WorkStateEntry } from '../sqlite/work-state.js';
 import type { ModeConfig } from '../domain/types.js';
 import type { ObservationSearchResult, SearchOptions, SessionSummarySearchResult, UserPromptSearchResult } from '../sqlite/types.js';
 
@@ -33,7 +32,6 @@ export interface ContextReadMethods {
     result: ContextReadResult;
   };
   readKeys: { input: { projects: string[] }; result: string[] };
-  workState: { input: { projects: string[]; localDeviceId: string }; result: WorkStateEntry[] };
   hasObservations: { input: { projects: string[]; platformSource?: string }; result: boolean };
   projectsForCwd: { input: { cwd: string }; result: string[] };
   searchObservations: { input: { query: string | undefined; options: SearchOptions }; result: ObservationSearchResult[] };
