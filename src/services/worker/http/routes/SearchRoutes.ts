@@ -31,7 +31,6 @@ import {
 } from '../../../../shared/context-cache.js';
 import type { ContextCacheService, ContextVariantRender } from '../../ContextCacheService.js';
 import { ContextReadTimeoutError, type ContextReadWorkerClient } from '../../../context/ContextReadWorkerClient.js';
-import type { WorkStateEntry } from '../../../sqlite/work-state.js';
 
 interface ContextInjectRender {
   /** The block with its time placeholders. */
@@ -40,8 +39,6 @@ interface ContextInjectRender {
   cacheable: boolean;
   readKeys?: string[];
 }
-import { buildWorkStateContextSection } from '../../../context/sections/WorkStateRenderer.js';
-import { isWorkStateEnabled } from '../../../../shared/work-state-setting.js';
 import { SettingsDefaultsManager } from '../../../../shared/SettingsDefaultsManager.js';
 import { RUNTIME_SKILLS } from '../../../../shared/runtime-skills.js';
 import { getViewerBaseUrl } from '../../../../shared/worker-utils.js';
@@ -197,12 +194,6 @@ export class SearchRoutes extends BaseRouteHandler {
       return true;
     }
     return false;
-  }
-
-  private async readWorkStateEntries(projects: string[]): Promise<WorkStateEntry[]> {
-    const store = this.searchManager.getSessionStore();
-    if (this.contextReader) return this.contextReader.workState(projects, store.getLocalSyncDeviceId());
-    return store.getWorkStateEntries(projects);
   }
 
   setupRoutes(app: express.Application): void {
@@ -587,21 +578,7 @@ export class SearchRoutes extends BaseRouteHandler {
     // session that asked: a block that may carry either is served live only.
     const cacheable = !request.includePriorMessage && observerHealthWarning(false) === '';
 
-    // The agent's open to-do lists and working state go in every answer this
-    // route gives a session, the welcome hint included: in the memory block
-    // under its header and above the timeline, measured with it, and ahead of
-    // the welcome hint. The terminal preview is for the human and goes without
-    // them, and so does a session whose host turned work state off
-    // (CLAUDE_MEM_WORK_STATE_ENABLED=false, #4606).
     const settings = this.getCachedSettings();
-    const workStateEnabled = isWorkStateEnabled(
-      process.env.CLAUDE_MEM_WORK_STATE_ENABLED ?? settings.CLAUDE_MEM_WORK_STATE_ENABLED,
-    );
-    const workStateSection = forHuman || !workStateEnabled
-      ? ''
-      : buildWorkStateContextSection(await this.readWorkStateEntries(projects), 'placeholders');
-    const withWorkState = (text: string): string =>
-      workStateSection && text ? `${workStateSection}\n\n${text}` : workStateSection || text;
 
     // Env always wins over cached settings (mirrors SettingsDefaultsManager
     // applyEnvOverrides semantics). Reading process.env is free, so honoring it
@@ -623,7 +600,7 @@ export class SearchRoutes extends BaseRouteHandler {
         // A project with zero observations is exactly where a failing observer
         // hides: without this the health warning (applied inside
         // generateContextWithStats) never reached the user this early-return serves.
-        return { body: withWorkState(withObserverHealthWarning(hintBody, forHuman)), stats: null, cacheable };
+        return { body: withObserverHealthWarning(hintBody, forHuman), stats: null, cacheable };
       }
     }
 
@@ -641,7 +618,6 @@ export class SearchRoutes extends BaseRouteHandler {
       projects: projects,
       ...(platformSource ? { platformSource } : {}),
       full,
-      workStateSection,
       // Room for what the hook adds ahead of this body once the install is in
       // a team (the TeamBrain brief). Env first, as the hook reads it.
       reserveChars: (request.reserveChars ?? 0) + teamBriefReserveChars({

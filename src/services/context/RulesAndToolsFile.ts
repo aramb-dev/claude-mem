@@ -3,7 +3,6 @@ import { ModeManager } from '../domain/ModeManager.js';
 import { writeTextFileAtomic } from '../../shared/atomic-json.js';
 import { SettingsDefaultsManager } from '../../shared/SettingsDefaultsManager.js';
 import { USER_SETTINGS_PATH } from '../../shared/paths.js';
-import { isWorkStateEnabled } from '../../shared/work-state-setting.js';
 import { mcpServerInstructions } from '../../shared/memory-instructions.js';
 import { homeRelativePath, rulesAndToolsFilePath } from '../../shared/claude-code-rules-import.js';
 import { logger } from '../../utils/logger.js';
@@ -40,7 +39,6 @@ export function renderRulesAndToolsFile(fetchByIdSupported: boolean): string {
   const settings = SettingsDefaultsManager.loadFromFile(USER_SETTINGS_PATH);
   const rules = mcpServerInstructions({
     runtime: fetchByIdSupported ? 'worker' : 'server',
-    workStateEnabled: isWorkStateEnabled(settings.CLAUDE_MEM_WORK_STATE_ENABLED),
     memoryInstructionsEnabled: settings.CLAUDE_MEM_MEMORY_INSTRUCTIONS_ENABLED !== 'false',
   });
   return [

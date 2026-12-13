@@ -57,6 +57,10 @@ import { namesPeriodRateLimit } from '../../shared/period-rate-limit.js';
 import { imageTurnContent, prepareTurnImages, type ChatContentPart, type PreparedTurnMedia, type TurnImage, type TurnImageRequest } from '../media/inference.js';
 import { resolveObserverImageCapability } from './media-capability.js';
 import { MediaError } from '../../shared/media-contract.js';
+import { buildObservationPrompt, renderObservationPrompt, type ObservationPromptParts } from '../../sdk/prompts.js';
+import { boundedInteger } from './CodexAppServerPool.js';
+import { sameObservationContext } from './codex-observation-batch.js';
+import { observationFieldMaxChars } from './context-window.js';
 
 /**
  * One chat message in the request body. Every message is string content
@@ -935,6 +939,36 @@ export class OpenRouterProvider extends OpenAICompatibleProvider<OpenRouterConfi
 
   protected getConfig(): OpenRouterConfig {
     return resolveOpenRouterConfig();
+  }
+
+  protected override observationTurnPrompt(session: ActiveSession, first: PendingMessageWithId, prompt: ObservationPromptParts): string {
+    const settings = SettingsDefaultsManager.loadFromFile(USER_SETTINGS_PATH);
+    const count = boundedInteger(settings.CLAUDE_MEM_OPENROUTER_OBSERVATION_BATCH_SIZE, 8, 32);
+    const fieldMaxChars = observationFieldMaxChars(session.observerContextWindowTokens);
+    const maxChars = Math.min(2 * fieldMaxChars, boundedInteger(settings.CLAUDE_MEM_OPENROUTER_OBSERVATION_BATCH_MAX_CHARS, 32_000, 1_000_000));
+    let combined = renderObservationPrompt(prompt);
+    let size = 1;
+    for (; size < count; size++) {
+      let addition = '';
+      const next = this.sessionManager.claimNextObservation(session.sessionDbId, candidate => {
+        if (!sameObservationContext(first, candidate) || candidate.mediaRefs?.length) return false;
+        if ([candidate.tool_input, candidate.tool_response].some(field =>
+          (JSON.stringify(field, null, 2) ?? '').length > fieldMaxChars)) return false;
+        addition = buildObservationPrompt({
+          id: candidate._persistentId,
+          tool_name: candidate.tool_name!,
+          tool_input: JSON.stringify(candidate.tool_input),
+          tool_output: JSON.stringify(candidate.tool_response),
+          created_at_epoch: candidate._originalTimestamp,
+          cwd: candidate.cwd,
+        }, fieldMaxChars);
+        return combined.length + 2 + addition.length <= maxChars;
+      });
+      if (!next) break;
+      combined += '\n\n' + addition;
+    }
+    if (size > 1) logger.info('SDK', 'Batched OpenRouter observations', { sessionId: session.sessionDbId, count: size, chars: combined.length });
+    return combined;
   }
 
   protected missingApiKeyError(): Error {

@@ -4,22 +4,16 @@
  * and calls `register`. Claude Code versions without mods ignore `modules`.
  *
  * A plugin has one hooks module (Claude Code refuses a second path under
- * `modules`), so every claude-mem mod registers its hooks through this file.
- * It also allows one hook per event without a matcher: auto-clear has
- * `session.start`, so another mod that needs it registers under a matcher,
- * as the session-start card does.
+ * `modules`), so claude-mem registers its session-start card here.
  *
  * Claude Code reads what a hooks module hooks and calls off its source, so
  * `register` is a function declaration, every hook is `on("<event>", hook)`,
  * and `$` is only ever spelled `$.<namespace>.<method>(…)` with literal names:
  * it is never passed to a helper.
  */
-import type { On as AutoClearOn } from './auto-clear/mod-api.js';
-import { registerAutoClear } from './auto-clear/register.js';
 import type { On as SessionStartCardOn } from './session-start-card/mod-api.js';
 import { registerSessionStartCard } from './session-start-card/register.js';
 
-export function register(on: AutoClearOn & SessionStartCardOn): void {
-  registerAutoClear(on);
+export function register(on: SessionStartCardOn): void {
   registerSessionStartCard(on);
 }

@@ -41,9 +41,9 @@ type Translate = (english: string) => string;
 
 /** Each section's name in the list and its heading and line in the panel. Literal t() keys, so tests/ui-i18n.test.ts sees them. */
 export const SECTION_WORDS: Record<SettingsSection, { title: (t: Translate) => string; description: (t: Translate) => string }> = {
-  loading: { title: t => t('Loading'), description: t => t('How many observations to inject') },
-  display: { title: t => t('Display'), description: t => t('What to show in context tables') },
-  context: { title: t => t('Context'), description: t => t('What else a session gets from memory') },
+  loading: { title: t => t('Session start'), description: t => t('What your sessions receive from memory') },
+  display: { title: t => t('Context display'), description: t => t('What to show in context tables') },
+  context: { title: t => t('Additional context'), description: t => t('What else a session gets from memory') },
   images: { title: t => t('Images'), description: t => t("Screenshots and images from your agent's tools") },
   backups: { title: t => t('Backups'), description: t => t('Automatic snapshots of your memory database') },
   provider: { title: t => t('AI provider'), description: t => t('AI provider and model selection') },
@@ -374,7 +374,7 @@ export function SettingsPage({
         </nav>
         <header className="mem-pagehead">
           <h1 className="mem-title" id={`${idPrefix}-title`} tabIndex={-1}>{t('Memory settings')}</h1>
-          <p className="mem-leadtext">{t('Choose the context your next session receives.')}</p>
+          <p className="mem-leadtext">{t('Control memory capture, context, and your AI provider.')}</p>
         </header>
 
         <div className="settings-layout">
@@ -396,9 +396,10 @@ export function SettingsPage({
                           chooseCategory(section);
                         }}
                       >
-                        <span>{SECTION_WORDS[section].title(t)}</span>
+                        <span className="settings-category-name">{SECTION_WORDS[section].title(t)}</span>
                         {/* Images are kept by default (#5426), so whether they are is in view from the list itself. */}
                         {hint && <span className="settings-category-hint">{hint}</span>}
+                        {activeSection === section && <span className="settings-category-description">{SECTION_WORDS[section].description(t)}</span>}
                       </a>
                     </li>
                   );
@@ -570,7 +571,7 @@ export function SettingsPage({
                 <ToggleSwitch
                   id="observer-enabled"
                   label={t('Memory capture')}
-                  description={t('Generate new observations and session summaries with the selected AI provider. Turn this off to stop those capture calls; existing memories, search, and SessionStart context remain available.')}
+                  description={t('Use your AI provider to create memories. Turning this off stops new capture calls; existing memories and search remain available.')}
                   checked={formState.CLAUDE_MEM_OBSERVER_ENABLED !== 'false'}
                   onChange={(checked) => updateSetting('CLAUDE_MEM_OBSERVER_ENABLED', checked ? 'true' : 'false')}
                 />
@@ -578,7 +579,7 @@ export function SettingsPage({
 
               <FormField
                 label={t('AI Provider')}
-                help={t('Choose the provider that generates observations: Claude (via Agent SDK), Gemini (via REST API), OpenRouter (also used by the claude-mem observer), Codex (your ChatGPT subscription), or any OpenAI-compatible endpoint')}
+                help={t('Choose the AI service that creates memories.')}
               >
                 {control => (
                   <select {...control} value={formState.CLAUDE_MEM_PROVIDER || 'claude'}
@@ -686,6 +687,8 @@ export function SettingsPage({
                         placeholder={interpolate(t('e.g., {model}'), { model: DEFAULT_SETTINGS.CLAUDE_MEM_OPENROUTER_MODEL })} />
                     )}
                   </FormField>
+                  <details className="settings-advanced-options">
+                    <summary>{t('Advanced')}</summary>
                   <FormField
                     label={t('OpenRouter Base URL')}
                     help={<>
@@ -733,6 +736,7 @@ export function SettingsPage({
                         placeholder={DEFAULT_SETTINGS.CLAUDE_MEM_OPENROUTER_APP_NAME} />
                     )}
                   </FormField>
+                  </details>
                 </>
               )}
 

@@ -27,11 +27,6 @@ export interface ContextInput {
    */
   reserveChars?: number;
   /**
-   * The open work-state lists (WorkStateRenderer), placed in the agent block
-   * under its header and above the timeline, and measured with it.
-   */
-  workStateSection?: string;
-  /**
    * Render the header time as a placeholder that `fillContextPlaceholders`
    * fills at read time, so the block can be cached (shared/context-cache.ts).
    * The fitter's limit shrinks by what the placeholder can grow by.
