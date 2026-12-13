@@ -18,11 +18,17 @@ CLAUDE = '/opt/homebrew/bin/claude'
 CODEX = '/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex'
 MARKETPLACE = HOME / '.claude/plugins/marketplaces/thedotmack-aramb'
 EXPECTED = {'source': 'github', 'repo': 'aramb-dev/claude-mem', 'ref': 'aramb/openrouter-batching'}
+REPO = Path(__file__).resolve().parent.parent
+CACHE = HOME / '.claude/plugins/cache/thedotmack/claude-mem'
+# Antigravity CLI (`agy`) keeps its hooks in its own file, not in the Claude
+# Code plugin cache, so every fork release must rewrite it.
+ANTIGRAVITY_HOOKS = HOME / '.gemini/config/hooks.json'
+ANTIGRAVITY_MCP = [HOME / '.gemini/antigravity/mcp_config.json', HOME / '.gemini/config/mcp_config.json']
 os.environ['PATH'] = '/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:' + os.environ.get('PATH', '')
 
 
-def run(*command):
-    result = subprocess.run(command, text=True, capture_output=True, timeout=300)
+def run(*command, env=None):
+    result = subprocess.run(command, text=True, capture_output=True, timeout=300, env=env)
     if result.returncode:
         raise RuntimeError(f'{command[1]} failed ({result.returncode}): {result.stderr.strip()[-500:]}')
     print(result.stdout.strip(), flush=True)
@@ -79,6 +85,34 @@ def share_install(version):
     print(f'Codex and Claude Code share {version}.', flush=True)
 
 
+def bun_path():
+    for candidate in (HOME / '.bun/bin/bun', Path('/opt/homebrew/bin/bun'), Path('/usr/local/bin/bun')):
+        if candidate.is_file():
+            return str(candidate)
+    raise RuntimeError('Bun not found; cannot re-point the Antigravity hooks')
+
+
+def repoint_antigravity(version):
+    # Nothing to do on a machine that never installed the agy integration.
+    if not ANTIGRAVITY_HOOKS.exists():
+        return
+    plugin = CACHE / version
+    worker = plugin / 'scripts/worker-service.cjs'
+    mcp_server = plugin / 'scripts/mcp-server.cjs'
+    if not worker.is_file() or not mcp_server.is_file():
+        raise RuntimeError(f'Fork build {version} is missing the worker or MCP server')
+    # The installer bakes absolute paths from CLAUDE_PLUGIN_ROOT (install-paths.ts),
+    # so pointing it at the new cache keeps agy on the released fork build.
+    env = dict(os.environ, CLAUDE_PLUGIN_ROOT=str(plugin))
+    run(bun_path(), str(REPO / 'src/npx-cli/index.ts'), 'antigravity-cli', 'install', env=env)
+    if str(worker) not in ANTIGRAVITY_HOOKS.read_text():
+        raise RuntimeError('Antigravity hooks do not point at the new fork build')
+    for path in ANTIGRAVITY_MCP:
+        if path.exists() and str(mcp_server) not in path.read_text():
+            raise RuntimeError(f'Antigravity MCP config does not point at the new fork build: {path}')
+    print(f'Antigravity hooks and MCP point at {version}.', flush=True)
+
+
 def main():
     known = json.loads((HOME / '.claude/plugins/known_marketplaces.json').read_text())['thedotmack']
     if known.get('source') != EXPECTED or Path(known.get('installLocation', '')) != MARKETPLACE:
@@ -100,6 +134,7 @@ def main():
     run(CLAUDE, 'plugin', 'update', 'claude-mem@thedotmack', '--json')
     version = json.loads((MARKETPLACE / 'plugin/package.json').read_text())['version']
     share_install(version)
+    repoint_antigravity(version)
 
 
 if __name__ == '__main__':
