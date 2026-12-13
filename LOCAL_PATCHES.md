@@ -40,3 +40,14 @@ marketplace auto-update are disabled to prevent competing installations.
 Failures are recorded in `~/.claude-mem/logs/aramb-fork-update.log`. The job
 requires the worker on port 37701 and defers when it cannot confirm idleness.
 After a new plugin version is installed, restart the host apps to load it.
+
+## Built-in updater removed
+
+The worker's own auto-updater is gone. Updates now run on one path only: the
+`dev.aramb.claude-mem-fork-update` launchd job runs `scripts/aramb-fork-updater.py`
+hourly, which refreshes the fork marketplace, updates the Claude Code plugin,
+shares that install with Codex, and re-points the Antigravity hooks and MCP
+config. `CLAUDE_MEM_AUTO_UPDATE` and `CLAUDE_MEM_AUTO_UPDATE_PROMOTED_RELEASE_URL`
+no longer exist, and `npx claude-mem doctor` no longer prints an Auto-update row.
+The small state-file reader the launcher uses to warn about an interrupted
+install is kept.
