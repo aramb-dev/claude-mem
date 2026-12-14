@@ -274,7 +274,7 @@ describe('standalone Cloud Sync installer contract', () => {
   });
 });
 
-/** Project-local scratch (gitignored) for the auto-update cases below, never the system temp folder. */
+/** Project-local scratch (gitignored) for the installer-run cases below, never the system temp folder. */
 const scratchRoot = join(repoRoot, '.scratch', 'test-runs');
 
 describe('installer OAuth start failure classification', () => {
@@ -511,7 +511,7 @@ describe('installer trial-ready contract', () => {
   });
 
   it('sends install_completed for a person\'s install', () => {
-    const runCaptureInstallCompleted = (extraEnv: Record<string, string> = {}): string => {
+    const runCaptureInstallCompleted = (): string => {
       mkdirSync(scratchRoot, { recursive: true });
       const dataDir = mkdtempSync(join(scratchRoot, 'claude-mem-installer-completed-'));
       try {
@@ -527,7 +527,6 @@ describe('installer trial-ready contract', () => {
           // Consent on, and debug mode prints the event instead of sending it (cli-telemetry.ts).
           CLAUDE_MEM_TELEMETRY: '1',
           CLAUDE_MEM_TELEMETRY_DEBUG: '1',
-          ...extraEnv,
         };
         delete env.DO_NOT_TRACK;
         const result = Bun.spawnSync([process.execPath, '--eval', script], { cwd: repoRoot, env, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' });
@@ -541,11 +540,11 @@ describe('installer trial-ready contract', () => {
       }
     };
 
-    expect(runCaptureInstallCompleted({})).toContain('[telemetry] {"event":"install_completed"');
+    expect(runCaptureInstallCompleted()).toContain('[telemetry] {"event":"install_completed"');
   });
 
   it('sends install_failed for a person\'s aborted install', () => {
-    const runCaptureInstallFailed = (extraEnv: Record<string, string> = {}): string => {
+    const runCaptureInstallFailed = (): string => {
       mkdirSync(scratchRoot, { recursive: true });
       const dataDir = mkdtempSync(join(scratchRoot, 'claude-mem-installer-failed-'));
       try {
@@ -561,7 +560,6 @@ describe('installer trial-ready contract', () => {
           // Consent on, and debug mode prints the event instead of sending it (cli-telemetry.ts).
           CLAUDE_MEM_TELEMETRY: '1',
           CLAUDE_MEM_TELEMETRY_DEBUG: '1',
-          ...extraEnv,
         };
         delete env.DO_NOT_TRACK;
         const result = Bun.spawnSync([process.execPath, '--eval', script], { cwd: repoRoot, env, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' });
@@ -575,7 +573,7 @@ describe('installer trial-ready contract', () => {
       }
     };
 
-    expect(runCaptureInstallFailed({})).toContain('[telemetry] {"event":"install_failed"');
+    expect(runCaptureInstallFailed()).toContain('[telemetry] {"event":"install_failed"');
   });
 
   it('rejects OAuth starts without both browser destinations', () => {

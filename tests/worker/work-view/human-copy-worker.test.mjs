@@ -70,7 +70,7 @@ test('a pause that begins between pump and run starts nothing and leaves no requ
   instance.pump();
   assert.equal(pauseReads, 2, 'pump and run each read the pause');
   assert.equal(calls, 0);
-  // The auto-updater reads this count as busy (WorkViewRoutes.cardWordingRequestsRunning).
+  // The worker's busy check reads this count (WorkViewRoutes.cardWordingRequestsRunning).
   assert.equal(instance.status().generating, 0);
   // Once setup ends, the request is generated: no stale entry holds it back.
   instance.pauseWhile(() => false);
