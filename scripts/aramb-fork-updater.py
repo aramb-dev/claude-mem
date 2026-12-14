@@ -119,9 +119,49 @@ def bun_path():
     raise RuntimeError('Bun not found; cannot re-point the Antigravity hooks')
 
 
+def hooks_register_claude_mem(config):
+    """True when an Antigravity hooks.json still carries claude-mem's hooks.
+
+    New files name the hook at the top level. Older files list event names,
+    wrap the handlers in {matcher, hooks} groups and name the handler, so both
+    shapes are checked.
+    """
+    if not isinstance(config, dict):
+        return False
+    if config.get('claude-mem'):
+        return True
+    for groups in config.values():
+        for group in groups if isinstance(groups, list) else []:
+            hooks = group.get('hooks') if isinstance(group, dict) else None
+            for hook in hooks if isinstance(hooks, list) else []:
+                if not isinstance(hook, dict):
+                    continue
+                if hook.get('name') == 'claude-mem' or 'claude-mem' in str(hook.get('command', '')):
+                    return True
+    return False
+
+
+def antigravity_is_installed(path=ANTIGRAVITY_HOOKS):
+    """True only while claude-mem's hooks are registered in the agy config.
+
+    The file existing is not enough: `claude-mem antigravity-cli uninstall`
+    removes our hooks and writes the cleaned file back, so a later update must
+    not read that file as consent to install again.
+    """
+    if not path.exists():
+        return False
+    try:
+        config = json.loads(path.read_text().lstrip('\ufeff'))
+    except (OSError, ValueError):
+        print(f'Cannot read {path}; leaving the Antigravity integration alone.', flush=True)
+        return False
+    return hooks_register_claude_mem(config)
+
+
 def repoint_antigravity(version):
-    # Nothing to do on a machine that never installed the agy integration.
-    if not ANTIGRAVITY_HOOKS.exists():
+    # Nothing to do on a machine that never installed the agy integration, or
+    # one where the user has since removed it.
+    if not antigravity_is_installed():
         return
     plugin = CACHE / version
     worker = plugin / 'scripts/worker-service.cjs'

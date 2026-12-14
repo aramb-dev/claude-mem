@@ -47,7 +47,10 @@ The worker's own auto-updater is gone. Updates now run on one path only: the
 `dev.aramb.claude-mem-fork-update` launchd job runs `scripts/aramb-fork-updater.py`
 hourly, which refreshes the fork marketplace, updates the Claude Code plugin,
 shares that install with Codex, and re-points the Antigravity hooks and MCP
-config. `CLAUDE_MEM_AUTO_UPDATE` and `CLAUDE_MEM_AUTO_UPDATE_PROMOTED_RELEASE_URL`
+config. It re-points Antigravity only while claude-mem's own hooks are still in
+`~/.gemini/config/hooks.json`, so `claude-mem antigravity-cli uninstall` stays
+in effect: the uninstall rewrites the cleaned file instead of deleting it.
+`CLAUDE_MEM_AUTO_UPDATE` and `CLAUDE_MEM_AUTO_UPDATE_PROMOTED_RELEASE_URL`
 are no longer read by the worker, `docs/public/auto-update.mdx` is gone, and
 `npx claude-mem doctor` no longer prints an Auto-update row.
 `scripts/aramb-fork-updater.py` refuses to run while Claude Code would also
