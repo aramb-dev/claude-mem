@@ -5,7 +5,6 @@ import { tmpdir } from 'os';
 import { join, win32 as windowsPath } from 'path';
 
 import {
-  autoUpdateCheck,
   bunRuntimeCheck,
   databaseFileCheck,
   DATABASE_WAL_STEADY_STATE_BYTES,

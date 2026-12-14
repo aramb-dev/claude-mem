@@ -49,5 +49,6 @@ hourly, which refreshes the fork marketplace, updates the Claude Code plugin,
 shares that install with Codex, and re-points the Antigravity hooks and MCP
 config. `CLAUDE_MEM_AUTO_UPDATE` and `CLAUDE_MEM_AUTO_UPDATE_PROMOTED_RELEASE_URL`
 no longer exist, and `npx claude-mem doctor` no longer prints an Auto-update row.
-The small state-file reader the launcher uses to warn about an interrupted
-install is kept.
+The auto-update state file and its reader are gone too: `src/services/auto-update/`
+is empty, so the SessionStart launcher no longer warns about an interrupted
+install and unreachable hooks no longer hold back for a planned restart.
