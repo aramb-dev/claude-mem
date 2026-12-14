@@ -17,6 +17,8 @@ DATA = HOME / '.claude-mem'
 CLAUDE = '/opt/homebrew/bin/claude'
 CODEX = '/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex'
 MARKETPLACE = HOME / '.claude/plugins/marketplaces/thedotmack-aramb'
+KNOWN_MARKETPLACES = HOME / '.claude/plugins/known_marketplaces.json'
+CLAUDE_SETTINGS = HOME / '.claude/settings.json'
 EXPECTED = {'source': 'github', 'repo': 'aramb-dev/claude-mem', 'ref': 'aramb/openrouter-batching'}
 REPO = Path(__file__).resolve().parent.parent
 CACHE = HOME / '.claude/plugins/cache/thedotmack/claude-mem'
@@ -38,6 +40,31 @@ def is_idle():
     with urllib.request.urlopen('http://127.0.0.1:37701/api/processing-status', timeout=3) as response:
         status = json.load(response)
     return status.get('isProcessing') is False and status.get('queueDepth') == 0
+
+
+def competing_update_is_on(known, home=HOME):
+    """True when Claude Code would also background-update the fork marketplace.
+
+    Two of Claude Code's own switches can turn that on: `autoUpdate` on the
+    marketplace in its registry, and `autoUpdate` on the same marketplace under
+    `extraKnownMarketplaces` in its settings. Anything but an explicit false in
+    the registry counts as on, so a missing switch is refused too, as the old
+    guard refused a missing CLAUDE_MEM_AUTO_UPDATE.
+
+    This reads Claude Code's files, not claude-mem's settings: claude-mem no
+    longer knows the CLAUDE_MEM_AUTO_UPDATE key the guard used to require.
+    """
+    if known.get('autoUpdate') is not False:
+        return True
+    settings = home / '.claude/settings.json'
+    if not settings.exists():
+        return False
+    try:
+        marketplaces = json.loads(settings.read_text()).get('extraKnownMarketplaces', {})
+    except (OSError, ValueError) as error:
+        raise RuntimeError(f'Cannot read {settings} to check its marketplace update switch: {error}')
+    entry = marketplaces.get('thedotmack') if isinstance(marketplaces, dict) else None
+    return isinstance(entry, dict) and entry.get('autoUpdate') is True
 
 
 def files_in(path):
@@ -114,16 +141,24 @@ def repoint_antigravity(version):
 
 
 def main():
-    known = json.loads((HOME / '.claude/plugins/known_marketplaces.json').read_text())['thedotmack']
+    known = json.loads(KNOWN_MARKETPLACES.read_text())['thedotmack']
     if known.get('source') != EXPECTED or Path(known.get('installLocation', '')) != MARKETPLACE:
         raise RuntimeError('Marketplace no longer matches the configured fork; refusing to update')
+    if competing_update_is_on(known):
+        raise RuntimeError(
+            'Claude Code would also update the thedotmack marketplace; set its autoUpdate to false '
+            f'in {KNOWN_MARKETPLACES} and in {CLAUDE_SETTINGS} before the fork updater runs')
+    try:
+        settings = json.loads((DATA / 'settings.json').read_text())
+    except (OSError, ValueError):
+        settings = {}
+    env = settings.get('env', settings) if isinstance(settings, dict) else {}
+    if isinstance(env, dict) and 'CLAUDE_MEM_AUTO_UPDATE' in env:
+        print('Note: CLAUDE_MEM_AUTO_UPDATE in settings.json is inert; delete it when convenient.', flush=True)
     with (HOME / '.codex/config.toml').open('rb') as config:
         codex_marketplace = tomllib.load(config).get('marketplaces', {}).get('claude-mem-local', {})
     if codex_marketplace.get('source_type') != 'local' or Path(codex_marketplace.get('source', '')) != MARKETPLACE:
         raise RuntimeError('Codex marketplace no longer points to the fork; refusing to update')
-    settings = json.loads((DATA / 'settings.json').read_text())
-    if settings.get('env', settings).get('CLAUDE_MEM_AUTO_UPDATE') != 'false':
-        raise RuntimeError('Upstream auto-update is not explicitly disabled; refusing to update')
     if not is_idle():
         print('Observer is busy; update deferred.', flush=True)
         return
