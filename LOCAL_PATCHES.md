@@ -48,7 +48,11 @@ The worker's own auto-updater is gone. Updates now run on one path only: the
 hourly, which refreshes the fork marketplace, updates the Claude Code plugin,
 shares that install with Codex, and re-points the Antigravity hooks and MCP
 config. `CLAUDE_MEM_AUTO_UPDATE` and `CLAUDE_MEM_AUTO_UPDATE_PROMOTED_RELEASE_URL`
-no longer exist, and `npx claude-mem doctor` no longer prints an Auto-update row.
+are no longer read by the worker, `docs/public/auto-update.mdx` is gone, and
+`npx claude-mem doctor` no longer prints an Auto-update row.
+`scripts/aramb-fork-updater.py` still refuses to run unless `settings.json`
+holds `CLAUDE_MEM_AUTO_UPDATE=false`: there the key is only a marker that
+upstream auto-update stays off.
 The auto-update state file and its reader are gone too: `src/services/auto-update/`
 is empty, so the SessionStart launcher no longer warns about an interrupted
 install and unreachable hooks no longer hold back for a planned restart.
