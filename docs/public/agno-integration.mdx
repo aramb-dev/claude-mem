@@ -180,7 +180,7 @@ daemon wrapper that migrates existing Antigravity hooks.
     unset "$memory_test_setting"
   done
   export CLAUDE_MEM_CHROMA_ENABLED=false CLAUDE_MEM_TRANSCRIPTS_ENABLED=false
-  export CLAUDE_MEM_WORK_VIEW_AUTO_REFRESH=false CLAUDE_MEM_AUTO_UPDATE=false
+  export CLAUDE_MEM_WORK_VIEW_AUTO_REFRESH=false
   export CLAUDE_MEM_MEDIA_CAPTURE_ENABLED=false CLAUDE_MEM_MEMORY_WATCH_ROOTS=""
   export CLAUDE_MEM_DATA_DIR="$(mktemp -d)"
   export CLAUDE_MEM_WORKER_HOST=127.0.0.1
@@ -193,7 +193,7 @@ import json, os
 from pathlib import Path
 settings = {key: "false" for key in (
     "CLAUDE_MEM_CHROMA_ENABLED", "CLAUDE_MEM_TRANSCRIPTS_ENABLED",
-    "CLAUDE_MEM_WORK_VIEW_AUTO_REFRESH", "CLAUDE_MEM_AUTO_UPDATE",
+    "CLAUDE_MEM_WORK_VIEW_AUTO_REFRESH",
     "CLAUDE_MEM_MEDIA_CAPTURE_ENABLED",
 )}
 settings.update(CLAUDE_MEM_CLOUD_SYNC_HUB_URL="", CLAUDE_MEM_MEMORY_WATCH_ROOTS="",
