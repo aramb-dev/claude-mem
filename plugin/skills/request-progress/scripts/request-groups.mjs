@@ -1516,10 +1516,6 @@ var init_SettingsDefaultsManager = __esm({
         // DISABLE_UPDATES and CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC also turn it
         // off, set in the environment or in the env block of Claude Code's user or
         // managed settings.
-        CLAUDE_MEM_AUTO_UPDATE: "true",
-        // only 'true' (any case) is on; 'false' or any other value = never check for or install an update
-        CLAUDE_MEM_AUTO_UPDATE_PROMOTED_RELEASE_URL: "",
-        // Empty = the built-in release switch (DEFAULT_PROMOTED_RELEASE_URL in src/services/auto-update/auto-update-check.ts), so a saved settings.json never pins it; tests and the sandbox run point it at a local server or a file:// path in settings.json, since the updater never reads its environment variable
         CLAUDE_MEM_PROJECT_NAME_SOURCE: "path"
         // 'path' (default) = folder/git-root basename; 'git-remote' = stable org/repo slug from the git `origin` URL (survives directory renames). Opt-in; default preserves existing behavior.
       };
@@ -4755,12 +4751,11 @@ var init_env_sanitizer = __esm({
       "CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS",
       // One of Claude Code's documented "no background updates" switches (the
       // other two, DISABLE_AUTOUPDATER and DISABLE_UPDATES, have no CLAUDE_CODE_
-      // prefix and pass already). The worker's auto-update check reads it from its
-      // own env to stay off (src/services/auto-update/auto-update-check.ts), and
-      // every worker spawn passes through sanitizeEnv, so stripping it left the
-      // updater running for a user who set it. The Observer's SDK child inherits
-      // it too, which keeps the user's choice there as well. Keep this as a single
-      // named exception: arbitrary CLAUDE_CODE_* host settings remain stripped.
+      // prefix and pass already). The Observer's SDK child inherits it, which keeps
+      // the user's choice there as well, and every worker spawn passes through
+      // sanitizeEnv, so stripping it dropped a choice the user made for the whole
+      // machine. Keep this as a single named exception: arbitrary CLAUDE_CODE_*
+      // host settings remain stripped.
       "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC",
       // claude-mem's own setting, not a CLI knob (the CLI never reads it): the
       // path to the claude binary, documented as settable from the file OR the

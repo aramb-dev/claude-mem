@@ -252,7 +252,7 @@ export class HumanCopyWorker {
     if (this.closed || this.shouldPause()) return;
     const configKeyAtStart = this.refreshProviderConfigKey();
     // Counted from here, so the finally below takes it out on every path: a pause or close seen above starts nothing.
-    // Added before the first await, so pump() sees it at once. The auto-updater reads the count as busy (status().generating).
+    // Added before the first await, so pump() sees it at once. status() reports the count for worker-service.ts runningBackgroundJobNames.
     this.running.add(job.id);
     try {
       if (!providerIsAvailable(this.provider)) {

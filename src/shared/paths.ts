@@ -61,7 +61,7 @@ export const OWNER_ONLY_DIR_MODE = 0o700;
  * `mkdirSync` alone is subject to the umask, so an install created under a permissive umask would
  * leave `~/.claude-mem` — the database, `.env` and the hook spool live there — readable by every
  * other account on the machine. The chmod tightens directories that already exist, the way
- * `claude-mem-launcher.ts` and `auto-update-launch.ts` treat the folders they own. Windows applies
+ * `claude-mem-launcher.ts` treats the folders it owns. Windows applies
  * no mode: the profile's own ACL already limits the data directory to the user.
  */
 export function ensurePrivateDir(dirPath: string): void {

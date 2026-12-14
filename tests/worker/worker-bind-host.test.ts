@@ -11,7 +11,7 @@ import { logger } from '../../src/utils/logger.js';
 // non-loopback CLAUDE_MEM_WORKER_HOST used to expose only the read-only TV paths; it must
 // not now silently expose the full worker API (provider API keys via GET /api/settings).
 
-// Project-local scratch (gitignored), as in tests/services/auto-update/worker-auto-update-timer.test.ts.
+// Project-local scratch (gitignored), as in the other worker tests that need one.
 const scratchRoot = path.join(import.meta.dir, '..', '..', '.scratch', 'test-runs');
 
 let settingsDir: string;

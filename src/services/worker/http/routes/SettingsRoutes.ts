@@ -132,14 +132,8 @@ function withoutEnvironmentEchoes(posted: Record<string, unknown>, settingsPath:
 // every secret live — an HTTP-writable redirect hands them to any caller that
 // reaches the API. CLAUDE_MEM_WORKER_HOST decides the bind interface; changing
 // it remotely could re-expose the worker on a non-loopback address without
-// the local API token ever being written. The auto-update pair
-// decides what the installer runs on this machine:
-// CLAUDE_MEM_AUTO_UPDATE_PROMOTED_RELEASE_URL names the file that picks the
-// version `npx claude-mem@<version> update` installs (the updater reads it
-// from the file alone, never the environment: auto-update-check.ts
-// readAutoUpdateSettings), and CLAUDE_MEM_AUTO_UPDATE decides whether that
-// runs at all. Provider endpoints also choose where stored credentials and
-// prompt content go; the compatible preset supplies that destination when
+// the local API token ever being written. Provider endpoints also choose where
+// stored credentials and prompt content go; the compatible preset supplies that destination when
 // its explicit base URL is empty, so it has the same boundary.
 // CLAUDE_MEM_LOCAL_API_TOKEN is the credential the local-api-token mode checks; a
 // caller that could rewrite or clear it over HTTP would hold the key to the
@@ -158,8 +152,6 @@ export const FILE_ONLY_SETTING_KEYS = new Set([
   // Chroma index, while the open viewer still talks to the old port. Same
   // boundary as CLAUDE_MEM_WORKER_HOST: edit settings.json, restart the worker.
   'CLAUDE_MEM_WORKER_PORT',
-  'CLAUDE_MEM_AUTO_UPDATE',
-  'CLAUDE_MEM_AUTO_UPDATE_PROMOTED_RELEASE_URL',
   'CLAUDE_MEM_OPENROUTER_BASE_URL',
   'CLAUDE_MEM_OPENAI_COMPAT_BASE_URL',
   'CLAUDE_MEM_OPENAI_COMPAT_PRESET',

@@ -40,3 +40,26 @@ marketplace auto-update are disabled to prevent competing installations.
 Failures are recorded in `~/.claude-mem/logs/aramb-fork-update.log`. The job
 requires the worker on port 37701 and defers when it cannot confirm idleness.
 After a new plugin version is installed, restart the host apps to load it.
+
+## Built-in updater removed
+
+The worker's own auto-updater is gone. Updates now run on one path only: the
+`dev.aramb.claude-mem-fork-update` launchd job runs `scripts/aramb-fork-updater.py`
+hourly, which refreshes the fork marketplace, updates the Claude Code plugin,
+shares that install with Codex, and re-points the Antigravity hooks and MCP
+config. It re-points Antigravity only while claude-mem's own hooks are still in
+`~/.gemini/config/hooks.json`, so `claude-mem antigravity-cli uninstall` stays
+in effect: the uninstall rewrites the cleaned file instead of deleting it.
+`CLAUDE_MEM_AUTO_UPDATE` and `CLAUDE_MEM_AUTO_UPDATE_PROMOTED_RELEASE_URL`
+are no longer read by the worker, `docs/public/auto-update.mdx` is gone, and
+`npx claude-mem doctor` no longer prints an Auto-update row.
+`scripts/aramb-fork-updater.py` refuses to run while Claude Code would also
+update the same marketplace: it needs `autoUpdate` `false` on `thedotmack` in
+Claude Code's `known_marketplaces.json`, and in its `extraKnownMarketplaces`
+when that file names the marketplace. The guard reads Claude Code's files, not
+claude-mem's settings, so it does not depend on the removed key. An old
+`CLAUDE_MEM_AUTO_UPDATE` left in `~/.claude-mem/settings.json` is inert, and
+the updater prints a note about it.
+The auto-update state file and its reader are gone too: `src/services/auto-update/`
+is empty, so the SessionStart launcher no longer warns about an interrupted
+install and unreachable hooks no longer hold back for a planned restart.
