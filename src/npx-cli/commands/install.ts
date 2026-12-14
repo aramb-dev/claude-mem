@@ -174,7 +174,6 @@ import { shutdownWorkerAndWait, WORKER_EXIT_WAIT_MS, type ShutdownBlocker } from
 import { holdSpawnLock, SPAWN_LOCK_STALE_MS } from '../../shared/worker-spawn-gate.js';
 import { readOwnedWorkerPidInfo, type PidInfo } from '../../supervisor/process-registry.js';
 import { isWorkerAutostartDisabled } from '../../shared/worker-autostart.js';
-import { isInstallRunByAutoUpdate } from '../../shared/auto-update-install-run.js';
 import { stripLegacyClaudeMemAliasUnlessSkipped } from './uninstall.js';
 import { detectInstalledIDEs } from './ide-detection.js';
 import { initialIDESelection } from './ide-detection.js';
@@ -3398,7 +3397,7 @@ async function runInstallCommandInner(options: InstallOptions, summary: InstallS
   }
   const resumeSetup = options.setup === 'resume';
   const defaultDeferredSetup = !isInteractive && !options.update && !options.provider && !options.ide && !options.noAutoStart
-    && (!options.runtime || options.runtime === 'worker') && !isInstallRunByAutoUpdate();
+    && (!options.runtime || options.runtime === 'worker');
   const deferSetup = options.setup === 'defer' || (!options.setup && defaultDeferredSetup);
   if (!deferSetup && options.setup !== 'browser' && !resumeSetup) validateNonInteractiveProvider(options, summary);
   // Captured by the runtime-setup task below; reported on install_completed
@@ -4177,23 +4176,13 @@ async function runInstallCommandInner(options: InstallOptions, summary: InstallS
   });
 }
 
-/**
- * The install funnel's last event. A run marked as one an auto-updater started
- * sends none: it is not a person installing
- * (shared/auto-update-install-run.ts).
- */
+/** The install funnel's last event. */
 export async function captureInstallCompleted(properties: Record<string, unknown>): Promise<void> {
-  if (isInstallRunByAutoUpdate()) return;
   await captureCliEvent('install_completed', properties, { person: true });
 }
 
-/**
- * The install funnel's event for an aborted install. Skipped for a run marked
- * as one an auto-updater started, as install_completed is
- * (shared/auto-update-install-run.ts).
- */
+/** The install funnel's event for an aborted install. */
 export async function captureInstallFailed(properties: Record<string, unknown>): Promise<void> {
-  if (isInstallRunByAutoUpdate()) return;
   await captureCliEvent('install_failed', properties, { person: true });
 }
 
