@@ -249,14 +249,6 @@ export const ALLOWED_PROPERTY_KEYS: Set<string> = new Set([
   // funnel's closed enum (cloud_sync_monthly | cloud_sync_annual). Never a price,
   // an account, or a checkout link.
   'cloud_sync_offer',
-  // auto_update_applied / auto_update_failed, which an older release's updater
-  // sent: from_version and to_version are claude-mem release versions,
-  // failure_stage and restore_result its own closed enums. Never a path, a
-  // log line or an error message.
-  'from_version',
-  'to_version',
-  'failure_stage',
-  'restore_result',
   // corpus_used / feature_used / mcp_tool_used / cli_command / messages_*.
   // Closed enums, counts and booleans. Never a corpus name, question, answer,
   // project, path, phone number, contact name or message.
