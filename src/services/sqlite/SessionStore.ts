@@ -4054,12 +4054,10 @@ export class SessionStore {
 
   /**
    * Epoch ms of this device's newest user prompt or captured tool use, or null
-   * when the database holds neither. It is the auto-updater's durable "quiet"
-   * signal (src/services/auto-update/auto-update-check.ts
-   * isWorkerQuietBySignals): every host's prompts are saved to user_prompts
-   * (SessionRoutes) and every captured tool use to tool_uses (the one
-   * choke point in http/shared.ts), and unlike the in-memory session map it
-   * survives a worker restart.
+   * when the database holds neither: this machine's durable "quiet" signal.
+   * Every host's prompts are saved to user_prompts (SessionRoutes) and every
+   * captured tool use to tool_uses (the one choke point in http/shared.ts), and
+   * unlike the in-memory session map it survives a worker restart.
    *
    * Prompts synced from another device (origin_device_id set by SyncApply) are
    * activity on that device, so they are left out; tool_uses is never synced.
@@ -4072,7 +4070,6 @@ export class SessionStore {
    * 200,000 tool uses: 0.01 ms when the newest prompt is local; 35 ms past
    * 200,000 synced prompts, 90 ms past 500,000 and 176 ms past 1,000,000 (a
    * second measurement of 1,000,000 synced prompts and no local one: 256 ms).
-   * The auto-updater calls it at most twice per hourly tick.
    */
   getNewestCapturedActivityEpoch(): number | null {
     const row = this.db.prepare(`

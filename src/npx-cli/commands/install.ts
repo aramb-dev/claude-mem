@@ -187,9 +187,7 @@ import { ensureLauncherOnPath, ensureLocalBinOnShellPath } from '../../launcher/
 /**
  * Records the thedotmack marketplace in Claude Code's known_marketplaces.json
  * on every install and update. Exported, as registerPlugin is, so tests pin
- * what it writes (tests/services/auto-update/auto-update-check.test.ts). The
- * auto-updater leaves an entry this would not write as it is
- * (auto-update-check.ts claudeMemMarketplaceEntryDifference).
+ * what it writes.
  */
 export function registerMarketplace(): void {
   const knownMarketplaces = readJsonSafe<Record<string, any>>(knownMarketplacesPath(), {});
@@ -211,16 +209,12 @@ export function registerMarketplace(): void {
 /**
  * The autoUpdate registerMarketplace records for Claude Code's background
  * update of the thedotmack marketplace: an existing entry's autoUpdate as it
- * is, unset included, and true for a new entry, what every install recorded
- * before claude-mem had its own updater. The installer never turns it off.
- * Only the worker does (auto-update-check.ts settleClaudeCodeBackgroundUpdate),
- * once its own updater has shown it works on this machine: a check read the
- * promoted file and npm's metadata from here, and npx is on the worker's PATH.
- * Nothing the installer can read shows either, and turning Claude Code's update
- * off where claude-mem's cannot work would leave the install with no updater.
- * Keeping an existing value also keeps a false the worker wrote, so an update,
- * the auto-updater's own installer run included, never turns Claude Code's
- * update back on.
+ * is, unset included, and true for a new entry. The installer never turns it
+ * off: nothing the installer can read shows whether an update would work on
+ * this machine, and turning Claude Code's update off where nothing else updates
+ * the install would leave it with no updater. Keeping an existing value also
+ * keeps a false a person wrote, so an update never turns Claude Code's update
+ * back on.
  */
 function claudeCodeBackgroundUpdateToRegister(existingEntry: unknown): unknown {
   const isEntry = typeof existingEntry === 'object' && existingEntry !== null && !Array.isArray(existingEntry);
@@ -229,17 +223,14 @@ function claudeCodeBackgroundUpdateToRegister(existingEntry: unknown): unknown {
 
 /**
  * Every install writes this entry, for every host (the task list in
- * runInstallCommandInner registers the plugin whatever --ide selects). The
- * auto-updater reads its presence as "still installed" (auto-update-check.ts
- * readClaudeCodePluginState), which tests pin against this function.
+ * runInstallCommandInner registers the plugin whatever --ide selects).
  *
  * Only the user-scope entry is this installer's (claude-code-plugin-paths.ts
  * isUserScopeRegistration): it replaces that one, where it was, or adds it
  * when there is none. Every other entry of claude-mem@thedotmack, a project's
  * or a local install Claude Code registered at a version of its own, is kept
- * exactly as read and in its place, so an update, including an unattended
- * one the auto-updater runs, never unregisters it. Any further user-scope
- * entry is dropped, as before: an install has one.
+ * exactly as read and in its place, so an update never unregisters it. Any
+ * further user-scope entry is dropped, as before: an install has one.
  */
 export function registerPlugin(version: string): void {
   const installedPlugins = readJsonSafe<Record<string, any>>(installedPluginsPath(), {});
@@ -4187,9 +4178,8 @@ async function runInstallCommandInner(options: InstallOptions, summary: InstallS
 }
 
 /**
- * The install funnel's last event. An installer run the auto-updater started
- * sends none: it is not a person installing, and the supervisor's
- * auto_update_applied / auto_update_failed events report it
+ * The install funnel's last event. A run marked as one an auto-updater started
+ * sends none: it is not a person installing
  * (shared/auto-update-install-run.ts).
  */
 export async function captureInstallCompleted(properties: Record<string, unknown>): Promise<void> {
@@ -4198,9 +4188,8 @@ export async function captureInstallCompleted(properties: Record<string, unknown
 }
 
 /**
- * The install funnel's event for an aborted install. Skipped for an installer
- * run the auto-updater started, as install_completed is: the supervisor's
- * auto_update_failed reports that run, with the stage it failed at
+ * The install funnel's event for an aborted install. Skipped for a run marked
+ * as one an auto-updater started, as install_completed is
  * (shared/auto-update-install-run.ts).
  */
 export async function captureInstallFailed(properties: Record<string, unknown>): Promise<void> {

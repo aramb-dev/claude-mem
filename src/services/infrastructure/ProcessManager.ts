@@ -474,9 +474,8 @@ const WORKER_BOOT_PROBE_MAX_LINES = 8;
 // the process exit 0 with no trace. A ref'd watchdog (worker-service.ts start)
 // holds the loop open and exits loudly if the bind never lands. 60s clears the
 // slowest healthy Windows cold boot with margin (the spawner's own readiness
-// wait is 30s). It lives here, not in worker-service.ts, so the auto-updater's
-// startup ceiling (auto-update-deadlines.ts) can count it without importing
-// the worker.
+// wait is 30s). It lives here, not in worker-service.ts, so a caller can count
+// it without importing the worker.
 export const WORKER_BOOT_BIND_DEADLINE_MS = 60_000;
 
 /**

@@ -1026,18 +1026,18 @@ export class WorkViewRoutes extends BaseRouteHandler {
   /**
    * Long work this worker is doing now that a restart would kill (SetupStateView.backgroundWorkRunning): the
    * extraction run and the history import. GET /api/setup/state reports it, and the installer waits for it before
-   * any restart (browser-setup.ts waitForBackgroundWorkToFinish); the auto-updater counts it as busy
-   * (worker-service.ts runningBackgroundJobNames). Reads refresh.json.
+   * any restart (browser-setup.ts waitForBackgroundWorkToFinish); worker-service.ts reports it too
+   * (runningBackgroundJobNames). Reads refresh.json.
    *
-   * failOnUnreadableRefresh: what a refresh.json that cannot be read means. The auto-updater throws, so its quiet
-   * check counts the unknown run as busy. The setup state view reads it as no run: a throw there failed every setup
-   * state request, the installer's and My Work's, until the file was replaced. The next scheduled check replaces it.
+   * failOnUnreadableRefresh: what a refresh.json that cannot be read means. The setup state view reads it as no run
+   * unless this is set: a throw there failed every setup state request, the installer's and My Work's, until the
+   * file was replaced. The next scheduled check replaces it.
    *
    * countScanWaitingForUploadAnswer: whether a setup scan held at the "upload your prompts?" question
-   * ('awaiting-consent') counts as the extraction run. The installer's view counts it, as it always has. The
-   * auto-updater does not: the held scan runs nothing and waits in memory with no time limit (a closed tab never
-   * answers), and a restart drops it anyway, so counting it would read busy until the worker restarts.
-   * setupIsActive leaves that phase out for the same reason.
+   * ('awaiting-consent') counts as the extraction run. The installer's view counts it, as it always has. It can
+   * also be left out: the held scan runs nothing and waits in memory with no time limit (a closed tab never
+   * answers), so counting it would report busy until the worker restarts. setupIsActive leaves that phase out for
+   * the same reason.
    */
   backgroundWorkRunning({ countScanWaitingForUploadAnswer, failOnUnreadableRefresh }: { countScanWaitingForUploadAnswer: boolean; failOnUnreadableRefresh: boolean }): NonNullable<SetupStateView['backgroundWorkRunning']> {
     const backgroundWorkRunning: NonNullable<SetupStateView['backgroundWorkRunning']> = [];
@@ -1057,8 +1057,8 @@ export class WorkViewRoutes extends BaseRouteHandler {
    * My Work's card-wording requests running now (HumanCopyWorker): chat
    * completions of up to 90 s each (human-copy-worker.mjs sends with
    * AbortSignal.timeout(90000)), whose spend is lost when the worker stops
-   * first. The auto-updater counts them as busy (worker-service.ts
-   * runningBackgroundJobNames). In memory; no I/O.
+   * first. worker-service.ts reports them as running background jobs
+   * (runningBackgroundJobNames). In memory; no I/O.
    */
   cardWordingRequestsRunning(): number {
     return this.humanCopy?.status().generating ?? 0;

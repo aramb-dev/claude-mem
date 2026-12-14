@@ -14,8 +14,8 @@
  * (src/services/server/Server.ts), which the worker reports from its own
  * baked __DEFAULT_PACKAGE_VERSION__ constant.
  *
- * The auto-updater needs more than an answering worker: one that finished
- * starting. verifyWorkerFinishedStarting reads GET /api/ready for that.
+ * A caller that must know the new worker finished starting, not only that it
+ * answers, uses verifyWorkerFinishedStarting, which reads GET /api/ready.
  */
 
 import { readSseEvents } from '../shared/sse-reader.js';

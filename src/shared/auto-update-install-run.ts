@@ -1,17 +1,15 @@
 /**
- * Marks an installer run that the auto-updater started: the supervisor sets it
- * in the environment of the installer it runs (auto-update-launch.ts
- * claudeMemUpdateInvocation, runAutoUpdateInstaller). Such a run is not a person
+ * Marks an installer run an auto-updater started: such a run puts
+ * INSTALL_RUN_BY_AUTO_UPDATE_ENV in the installer's environment (an older
+ * release's updater did, from its supervisor). Such a run is not a person
  * installing claude-mem, so the installer skips what is meant for one: the
  * default deferred setup page (install.ts defaultDeferredSetup) and the install
  * funnel's install_completed and install_failed events
- * (captureInstallCompleted, captureInstallFailed). The supervisor's own
- * auto_update_applied / auto_update_failed events report the run instead. And
- * the worker it starts does not keep the npm package and yes settings npx set
- * for it from the auto-updater's own flags
- * (withoutNpmSettingsFromAutoUpdateNpxFlags). An environment variable, never a
- * command-line flag: `update` is run with no flags, because an added one could
- * change what it does.
+ * (captureInstallCompleted, captureInstallFailed). And the worker it starts
+ * does not keep the npm package and yes settings npx set for it from the
+ * updater's own flags (withoutNpmSettingsFromAutoUpdateNpxFlags). An
+ * environment variable, never a command-line flag: `update` is run with no
+ * flags, because an added one could change what it does.
  *
  * Its own leaf module, because both the worker bundle (which sets it) and the
  * npx-cli bundle (which reads it) import it.
@@ -39,9 +37,8 @@ const NPM_SETTING_FROM_AUTO_UPDATE_NPX_FLAG_ENV_NAME = /^npm_config_(?:package|y
 
 /**
  * The environment a worker gets from an installer run (ProcessManager.ts
- * spawnDaemon): `env` itself, except that a run marked as the auto-updater's
- * leaves out the two npm settings npx adds there because of the
- * auto-updater's own flags (auto-update-launch.ts claudeMemUpdateInvocation),
+ * spawnDaemon): `env` itself, except that a run marked as an updater's leaves
+ * out the two npm settings npx adds there because of the updater's own flags,
  * in any case: npm_config_package and npm_config_yes.
  *
  * npm exports every setting whose value is not its definition's default,
@@ -77,10 +74,9 @@ const NPM_SETTING_FROM_AUTO_UPDATE_NPX_FLAG_ENV_NAME = /^npm_config_(?:package|y
  * environment goes too; npx had already replaced one spelled
  * npm_config_package or npm_config_yes.
  *
- * The registry variables the supervisor pins for the run (auto-update-launch.ts
- * autoUpdateInstallerEnv) are left in place: an auto-update only runs where
- * registry.npmjs.org is reachable, because gate 7 reads it directly, so
- * pointing later npm and bun runs there changes nothing a user could notice.
+ * The registry variables an updater pinned for the run are left in place: an
+ * update only ran where registry.npmjs.org is reachable, so pointing later npm
+ * and bun runs there changes nothing a user could notice.
  */
 export function withoutNpmSettingsFromAutoUpdateNpxFlags(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   if (!isInstallRunByAutoUpdate(env)) return env;

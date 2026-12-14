@@ -771,8 +771,7 @@ const RENAMED_ASIDE_WINDOWS_BINARY_PATTERN = /^claude-mem\.old-(\d+)\.exe$/;
 
 /**
  * True while `processId` is running (EPERM: it exists but belongs to someone
- * else). Exported for the SessionStart self-heal (ensure-launcher.ts), whose
- * auto-update notice needs a liveness probe without process-registry.ts.
+ * else). Exported as a liveness probe that needs no process-registry.ts.
  */
 export function isProcessRunning(processId: number): boolean {
   try {

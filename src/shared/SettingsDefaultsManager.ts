@@ -63,10 +63,6 @@ const RETIRED_OPENROUTER_DEFAULT_MODELS: ReadonlySet<string> = new Set([
  * deadline migrations treat a hand-written number as the user choosing it, and
  * anything else is passed through untouched so this never rewrites a value it
  * does not understand.
- *
- * Exported for the auto-updater, which reads its own keys from the parsed
- * document the same way (src/services/auto-update/auto-update-check.ts
- * readAutoUpdateSettings).
  */
 export function coercePersistedSettingValue(value: unknown): unknown {
   return typeof value === 'boolean' ? String(value) : value;
