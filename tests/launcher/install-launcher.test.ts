@@ -1285,7 +1285,12 @@ describe.skipIf(!isPosixHost)('plugin/scripts/ensure-launcher.cjs under plain no
       PATH: `${binDirectory}:/usr/bin:/bin`,
     });
     expect(scriptRun.status).toBe(0);
-    expectOneSystemMessage(scriptRun.stdout, 'plugin dependencies are missing (zod)');
+    // Never `npx claude-mem install`: the published package would replace a fork's plugin.
+    expectOneSystemMessage(
+      scriptRun.stdout,
+      'plugin dependencies are missing (zod)',
+      `Fix: run \`node "${path.join(fixtureRoot, 'scripts', 'version-check.js')}"\`, then restart Claude Code.`,
+    );
   });
 
   it('prints one systemMessage naming the shadowing claude-mem when another one comes first on PATH', () => {
