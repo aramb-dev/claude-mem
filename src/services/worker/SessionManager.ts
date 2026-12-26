@@ -444,8 +444,9 @@ export class SessionManager {
   /**
    * Telegram session wrap-ups being written and sent now: each one runs after
    * its session has left the session map (an LLM call, then a Telegram post),
-   * and nothing asks for it again if the worker stops first. The auto-updater
-   * counts them as busy (worker-service.ts runningBackgroundJobNames).
+   * and nothing asks for it again if the worker stops first.
+   * worker-service.ts reports them as running background jobs
+   * (runningBackgroundJobNames).
    */
   getSessionWrapupsInFlight(): number {
     return this.sessionWrapupsInFlight;

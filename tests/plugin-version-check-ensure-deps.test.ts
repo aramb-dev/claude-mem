@@ -581,7 +581,8 @@ describe.skipIf(SKIP_NON_UNIX)('version-check install marker self-heal (#3092)',
 
     expect(code).toBe(0);
     expect(stderr).toContain('plugin dependencies missing (zod');
-    expect(stderr).toContain('npx claude-mem@latest install');
+    expect(stderr).toContain(`run: node "${join(pluginRoot, 'scripts', 'version-check.js')}"`);
+    expect(stderr).not.toContain('npx claude-mem');
     expect(existsSync(join(pluginRoot, '.install-version'))).toBe(false);
     // The partial tree is preserved (#3972): no forced delete-and-reinstall.
     expect(existsSync(join(pluginRoot, PARTIAL_FETCH_ARTIFACT_REL))).toBe(true);

@@ -30,8 +30,8 @@ export const PLUGIN_CACHE_PRUNE_FIRST_DELAY_MS = 5 * 60_000;
 export const PLUGIN_CACHE_PRUNE_INTERVAL_MS = 60 * 60 * 1000;
 
 /** A release folder name: 15.15.1 or 15.15.1-beta.1. Same shape as
- * INSTALLED_VERSION_PATTERN, kept local so this module does not import the
- * auto-update checker. Anything else under the cache (notes, another tool)
+ * INSTALLED_VERSION_PATTERN, kept local so this module stays independent of the
+ * installer. Anything else under the cache (notes, another tool)
  * is left alone. */
 const VERSION_DIRECTORY_NAME = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 
@@ -747,10 +747,9 @@ export function readRegisteredCacheVersions(registryPath: string = installedPlug
  * writes, and every `npx claude-mem update` replaces (install.ts
  * registerPlugin): claude-mem@thedotmack's user-scope entries. Claude Code can
  * also hold project- or local-scope entries for claude-mem, each at a version
- * of its own, which no npx run writes; the auto-updater reads only this one,
- * so another scope's version never reads as the install having moved
- * (auto-update-check.ts, auto-update-launch.ts readInstallVersions). Throws on
- * a corrupt registry, as readRegisteredCacheVersions does.
+ * of its own, which no npx run writes, so another scope's version never reads
+ * as the install having moved. Throws on a corrupt registry, as
+ * readRegisteredCacheVersions does.
  */
 export function readUserScopeRegisteredCacheVersions(registryPath: string = installedPluginsPath()): string[] {
   return readUserScopeClaudeMemInstallPaths(registryPath).map(installPath => basename(installPath));

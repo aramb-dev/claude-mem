@@ -145,7 +145,8 @@ export class CorpusRoutes extends BaseRouteHandler {
    * Corpus builds and rebuilds running now. Unlike prime, query and reprime,
    * they are not handed the abort controller, so they keep running after
    * their client leaves, when the server no longer counts them as requests.
-   * The auto-updater counts them as busy (worker-service.ts runningBackgroundJobNames).
+   * The worker reports them as running background jobs
+   * (worker-service.ts runningBackgroundJobNames).
    */
   corpusBuildsRunning(): number {
     return this.corpusBuildsInProgress;

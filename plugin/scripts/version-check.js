@@ -398,8 +398,9 @@ try {
   const markerPath = join(ROOT, '.install-version');
   if (missingDependencies.length > 0) {
     // The only state worth a hint: modules are still missing after the install
-    // attempt, so the worker would crash. Name them (#3092).
-    emitUpgradeHint(`claude-mem: plugin dependencies missing (${formatMissing(missingDependencies)}) - run: npx claude-mem@latest install`);
+    // attempt, so the worker would crash. Name them (#3092). Retry with this
+    // script, not npx: the published installer would replace a fork's plugin.
+    emitUpgradeHint(`claude-mem: plugin dependencies missing (${formatMissing(missingDependencies)}) - ${findBun() ? '' : 'install Bun (https://bun.sh), then '}run: node "${join(ROOT, 'scripts', 'version-check.js')}"`);
   } else if (
     typeof pkg.version === 'string'
     && (!existsSync(markerPath) || readInstallMarkerVersion(markerPath) !== pkg.version)

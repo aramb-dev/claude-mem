@@ -1,5 +1,5 @@
 // Local API token mode (#5141) and the CLI's worker controls. `claude-mem start` (the
-// SessionStart hook), the stdio MCP server, the installer and auto-update wait on
+// SessionStart hook), the stdio MCP server and the installer wait on
 // /api/readiness, and `claude-mem stop`/`restart` POST /api/admin/shutdown. Both take the
 // token, so HealthMonitor must send it to this machine's worker, and never to an explicit
 // CLAUDE_MEM_WORKER_URL.

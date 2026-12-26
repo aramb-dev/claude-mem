@@ -20,8 +20,7 @@ import {
 export const DEFAULT_INSTALL_TIMEOUT_MS = 5 * 60 * 1000;
 
 /**
- * Each slow install step's budget. Exported for the auto-updater, whose
- * deadlines are built from it (src/services/auto-update/auto-update-deadlines.ts).
+ * Each slow install step's budget. Exported so callers read one value.
  */
 export const INSTALL_TIMEOUT_MS = (() => {
   const override = process.env.CLAUDE_MEM_INSTALL_TIMEOUT_MS;

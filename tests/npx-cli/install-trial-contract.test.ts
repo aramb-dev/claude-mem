@@ -2,7 +2,6 @@ import { describe, expect, it } from 'bun:test';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
-import { INSTALL_RUN_BY_AUTO_UPDATE_ENV } from '../../src/shared/auto-update-install-run';
 import { CLOUD_SYNC_SETUP_CONTRACT, SETUP_CLOUD_SYNC_OFFERS, type SetupCloudSyncOffer } from '../../src/shared/setup-funnel';
 import {
   buildTrialReadySettings,
@@ -275,7 +274,7 @@ describe('standalone Cloud Sync installer contract', () => {
   });
 });
 
-/** Project-local scratch (gitignored) for the auto-update cases below, never the system temp folder. */
+/** Project-local scratch (gitignored) for the installer-run cases below, never the system temp folder. */
 const scratchRoot = join(repoRoot, '.scratch', 'test-runs');
 
 describe('installer OAuth start failure classification', () => {
@@ -511,8 +510,8 @@ describe('installer trial-ready contract', () => {
     expect(parseInstallerOAuthStartBody({ ...validStartBody, expires_in: -5 })).not.toHaveProperty('expiresAt');
   });
 
-  it('sends install_completed for a person\'s install, and none for an installer run the auto-updater started', () => {
-    const runCaptureInstallCompleted = (extraEnv: Record<string, string>): string => {
+  it('sends install_completed for a person\'s install', () => {
+    const runCaptureInstallCompleted = (): string => {
       mkdirSync(scratchRoot, { recursive: true });
       const dataDir = mkdtempSync(join(scratchRoot, 'claude-mem-installer-completed-'));
       try {
@@ -528,7 +527,6 @@ describe('installer trial-ready contract', () => {
           // Consent on, and debug mode prints the event instead of sending it (cli-telemetry.ts).
           CLAUDE_MEM_TELEMETRY: '1',
           CLAUDE_MEM_TELEMETRY_DEBUG: '1',
-          ...extraEnv,
         };
         delete env.DO_NOT_TRACK;
         const result = Bun.spawnSync([process.execPath, '--eval', script], { cwd: repoRoot, env, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' });
@@ -542,12 +540,11 @@ describe('installer trial-ready contract', () => {
       }
     };
 
-    expect(runCaptureInstallCompleted({})).toContain('[telemetry] {"event":"install_completed"');
-    expect(runCaptureInstallCompleted({ [INSTALL_RUN_BY_AUTO_UPDATE_ENV]: '1' })).not.toContain('"event":"install_completed"');
+    expect(runCaptureInstallCompleted()).toContain('[telemetry] {"event":"install_completed"');
   });
 
-  it('sends install_failed for a person\'s aborted install, and none for an installer run the auto-updater started', () => {
-    const runCaptureInstallFailed = (extraEnv: Record<string, string>): string => {
+  it('sends install_failed for a person\'s aborted install', () => {
+    const runCaptureInstallFailed = (): string => {
       mkdirSync(scratchRoot, { recursive: true });
       const dataDir = mkdtempSync(join(scratchRoot, 'claude-mem-installer-failed-'));
       try {
@@ -563,7 +560,6 @@ describe('installer trial-ready contract', () => {
           // Consent on, and debug mode prints the event instead of sending it (cli-telemetry.ts).
           CLAUDE_MEM_TELEMETRY: '1',
           CLAUDE_MEM_TELEMETRY_DEBUG: '1',
-          ...extraEnv,
         };
         delete env.DO_NOT_TRACK;
         const result = Bun.spawnSync([process.execPath, '--eval', script], { cwd: repoRoot, env, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' });
@@ -577,10 +573,7 @@ describe('installer trial-ready contract', () => {
       }
     };
 
-    expect(runCaptureInstallFailed({})).toContain('[telemetry] {"event":"install_failed"');
-    // Any other value is a person's own install, which still reports its failure.
-    expect(runCaptureInstallFailed({ [INSTALL_RUN_BY_AUTO_UPDATE_ENV]: '0' })).toContain('[telemetry] {"event":"install_failed"');
-    expect(runCaptureInstallFailed({ [INSTALL_RUN_BY_AUTO_UPDATE_ENV]: '1' })).not.toContain('"event":"install_failed"');
+    expect(runCaptureInstallFailed()).toContain('[telemetry] {"event":"install_failed"');
   });
 
   it('rejects OAuth starts without both browser destinations', () => {

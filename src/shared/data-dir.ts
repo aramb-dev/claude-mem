@@ -11,10 +11,10 @@ import { settingsTarget } from './settings-document.js';
  * re-exports it and freezes DATA_DIR from it.
  *
  * Its own module, with only node and the JSON and settings-document readers
- * beneath it, so the SessionStart launcher (src/launcher/ensure-launcher.ts,
- * plain node, a small bundle) finds the auto-update state file in the same
- * place as the worker without importing paths.ts, which loads
- * SettingsDefaultsManager.
+ * beneath it, so a light caller such as the SessionStart launcher
+ * (src/launcher/ensure-launcher.ts, plain node, a small bundle) reads the data
+ * directory in the same place as the worker without importing paths.ts, which
+ * loads SettingsDefaultsManager.
  */
 export function resolveDataDir(): string {
   if (process.env.CLAUDE_MEM_DATA_DIR) {

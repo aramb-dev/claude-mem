@@ -279,7 +279,7 @@ describe('readRegisteredCacheVersions', () => {
     expect(() => readRegisteredCacheVersions(registryPath)).toThrow(/Corrupt JSON/);
   });
 
-  it('protects every scope\'s registered version, while the auto-updater reads only the user-scope entry the npx installer writes', () => {
+  it('protects every scope\'s registered version, and reads the user-scope entry the npx installer writes', () => {
     // Project-local scratch (gitignored), never the system temp folder.
     const scratchRoot = join(import.meta.dir, '..', '..', '.scratch', 'test-runs');
     mkdirSync(scratchRoot, { recursive: true });

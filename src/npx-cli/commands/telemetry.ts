@@ -106,8 +106,6 @@ const EVENT_NAMES = [
   'installer_oauth_start_failed',
   'trial_activated',
   'uninstall_completed',
-  'auto_update_applied',
-  'auto_update_failed',
   'worker_started',
   'worker_start_failed',
   'worker_stopped',

@@ -45,7 +45,6 @@ class WorkflowTests(unittest.TestCase):
             "CLAUDE_MEM_CHROMA_ENABLED": "false",
             "CLAUDE_MEM_TRANSCRIPTS_ENABLED": "false",
             "CLAUDE_MEM_WORK_VIEW_AUTO_REFRESH": "false",
-            "CLAUDE_MEM_AUTO_UPDATE": "false",
             "CLAUDE_MEM_MEDIA_CAPTURE_ENABLED": "false",
             "CLAUDE_MEM_CLOUD_SYNC_HUB_URL": "",
             "CLAUDE_MEM_MEMORY_WATCH_ROOTS": "",

@@ -4,7 +4,7 @@ import { join } from 'path';
 function runFixture(scenario?: string) {
   const args = [process.execPath, join(import.meta.dir, '..', 'fixtures', 'skill-selection-install.ts')];
   const child = Bun.spawnSync(scenario ? [...args, scenario] : args, {
-    env: { ...process.env, CLAUDE_MEM_FORBID_REAL_AUTO_UPDATE: '1' },
+    env: { ...process.env },
     stdout: 'pipe', stderr: 'pipe', timeout: 30_000,
   });
   if (!child.success) process.stderr.write(child.stderr);

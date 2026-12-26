@@ -4,7 +4,6 @@ import { homedir, tmpdir } from 'os';
 import { existsSync, writeFileSync, readFileSync, unlinkSync, mkdirSync, statSync, utimesSync, copyFileSync, realpathSync } from 'fs';
 import { execFileSync, spawnSync } from 'child_process';
 import { spawnHidden } from '../../shared/spawn.js';
-import { withoutNpmSettingsFromAutoUpdateNpxFlags } from '../../shared/auto-update-install-run.js';
 import { logger } from '../../utils/logger.js';
 import { sanitizeEnv } from '../../supervisor/env-sanitizer.js';
 import { removeOwnedPidFile } from '../../supervisor/shutdown.js';
@@ -474,9 +473,8 @@ const WORKER_BOOT_PROBE_MAX_LINES = 8;
 // the process exit 0 with no trace. A ref'd watchdog (worker-service.ts start)
 // holds the loop open and exits loudly if the bind never lands. 60s clears the
 // slowest healthy Windows cold boot with margin (the spawner's own readiness
-// wait is 30s). It lives here, not in worker-service.ts, so the auto-updater's
-// startup ceiling (auto-update-deadlines.ts) can count it without importing
-// the worker.
+// wait is 30s). It lives here, not in worker-service.ts, so a caller can count
+// it without importing the worker.
 export const WORKER_BOOT_BIND_DEADLINE_MS = 60_000;
 
 /**
@@ -687,12 +685,11 @@ export function spawnDaemon(
 ): number | undefined {
   getSupervisor().assertCanSpawn('worker daemon');
 
-  // The worker an auto-update's installer starts does not keep the npm package and yes settings npx set from the auto-updater's flags.
-  const env = withoutNpmSettingsFromAutoUpdateNpxFlags(sanitizeEnv({
+  const env = sanitizeEnv({
     ...process.env,
     CLAUDE_MEM_WORKER_PORT: String(port),
     ...extraEnv
-  }));
+  });
 
   const runtimePath = resolveWorkerRuntimePath();
   if (!runtimePath) {
