@@ -112,6 +112,32 @@ def share_install(version):
     print(f'Codex and Claude Code share {version}.', flush=True)
 
 
+def missing_dependencies(plugin):
+    declared = json.loads((plugin / 'package.json').read_text()).get('dependencies', {})
+    return [name for name in declared if not (plugin / 'node_modules' / name / 'package.json').is_file()]
+
+
+def install_dependencies(plugin):
+    """Install the plugin's packages, which `claude plugin update` leaves out.
+
+    Claude Code does not run the Setup hook on an update, so without this every
+    release starts with a worker that cannot load. Run it after share_install,
+    which compares the two copies as they were released.
+    """
+    if not missing_dependencies(plugin):
+        return
+    # version-check.js needs node, not bun (see its note on cached lookups). It
+    # always exits 0, so the packages are checked again here.
+    node = shutil.which('node')
+    if not node:
+        raise RuntimeError('Node not found; cannot install the plugin dependencies')
+    run(node, str(plugin / 'scripts/version-check.js'), env=dict(os.environ, CLAUDE_PLUGIN_ROOT=str(plugin)))
+    missing = missing_dependencies(plugin)
+    if missing:
+        raise RuntimeError(f'Plugin dependencies are still missing: {", ".join(missing[:5])}')
+    print(f'Plugin dependencies installed in {plugin}.', flush=True)
+
+
 def bun_path():
     for candidate in (HOME / '.bun/bin/bun', Path('/opt/homebrew/bin/bun'), Path('/usr/local/bin/bun')):
         if candidate.is_file():
@@ -209,6 +235,7 @@ def main():
     run(CLAUDE, 'plugin', 'update', 'claude-mem@thedotmack', '--json')
     version = json.loads((MARKETPLACE / 'plugin/package.json').read_text())['version']
     share_install(version)
+    install_dependencies(CACHE / version)
     repoint_antigravity(version)
 
 
