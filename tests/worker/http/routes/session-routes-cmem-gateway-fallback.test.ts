@@ -289,6 +289,8 @@ function makeHarness(
     // With nothing queued, the separate init query settles every run
     // (CLAUDE_MEM_OBSERVE_BARE_PROMPTS=true). A queued observation is claimed
     // the way SessionManager claims it, then handed to the generator.
+    // Nothing else is waiting behind the message a turn takes.
+    claimNextObservation: () => null,
     getMessageIterator: async function* (sessionDbId: number) {
       if (discardedSessionIds.has(sessionDbId)) return;
       const claimingSession = sessions.get(sessionDbId);

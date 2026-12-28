@@ -1,4 +1,6 @@
 import type { DatabaseManager } from '../worker/DatabaseManager.js';
+import type { SessionStore } from '../sqlite/SessionStore.js';
+import { applyCuration, CurationError } from './standing/curation-store.js';
 import { logger } from '../../utils/logger.js';
 import { logChromaWriteFailure } from '../worker/search/errors.js';
 import { notifyGrokBotIndex } from '../integrations/GrokBotIndexWriter.js';
@@ -12,6 +14,23 @@ export interface SaveMemoryInput {
   title?: string;
   project?: string;
   metadata?: Record<string, unknown>;
+}
+
+type StoredResult = ReturnType<SessionStore['storeObservation']>;
+type ManualObservation = Parameters<SessionStore['storeObservation']>[2];
+
+/** Everything outside SQLite that follows a memory a person wrote. Call it after the row is committed. */
+function announceSavedMemory(
+  dbManager: DatabaseManager, sessionId: string, project: string, observation: ManualObservation, result: StoredResult, platformSource?: string,
+): void {
+  dbManager.getCloudSync()?.notify();
+  notifyGrokBotIndex();
+  // A merged row keeps its original text and vector; never index the proposed
+  // replacement content under the existing id.
+  if (!result.mergedIntoExisting) dbManager.getChromaSync()?.syncObservation(result.id, sessionId, project, observation, 0, result.createdAtEpoch, platformSource).catch(error => {
+      logChromaWriteFailure('CHROMA', 'Manual memory sync failed', { id: result.id }, error);
+    });
+  if (!result.mergedIntoExisting) notifyNotion({ observations: [observation], observationIds: [result.id], project, memorySessionId: sessionId, createdAtEpoch: result.createdAtEpoch });
 }
 
 /** Shared by explicit MCP notes and the opt-in file bridge; no LLM call. */
@@ -64,14 +83,44 @@ function persistMemory(dbManager: DatabaseManager, defaultProject: string, input
   // content replay detection, but never discard an explicit save by title.
   const result = store.storeObservation(sessionId, project, observation, 0, 0, undefined, undefined, { skipTitleDedup: true });
   logger.info('HTTP', 'Manual observation saved', { id: result.id, project, title: observation.title });
-  dbManager.getCloudSync()?.notify();
-  notifyGrokBotIndex();
-  // A merged row keeps its original text and vector; never index the proposed
-  // replacement content under the existing id.
-  if (!result.mergedIntoExisting) dbManager.getChromaSync()?.syncObservation(result.id, sessionId, project, observation, 0, result.createdAtEpoch, platformSource).catch(error => {
-      logChromaWriteFailure('CHROMA', 'Manual memory sync failed', { id: result.id }, error);
-    });
-  if (!result.mergedIntoExisting) notifyNotion({ observations: [observation], observationIds: [result.id], project, memorySessionId: sessionId, createdAtEpoch: result.createdAtEpoch });
+  announceSavedMemory(dbManager, sessionId, project, observation, result, platformSource);
   return { success: true, id: result.id, title: observation.title, project,
     message: result.mergedIntoExisting ? `Memory matches existing observation #${result.id} (counted as a repeat)` : `Memory saved as observation #${result.id}` };
+}
+
+export interface CorrectionInput { title: string; text: string; facts: string[] }
+
+/**
+ * A correction is a new memory that replaces the old one, never an edit in place. The old text stays readable with its
+ * session, and search, embeddings and Cloud Sync see an ordinary new row instead of one that changed under its id.
+ */
+export function correctMemory(dbManager: DatabaseManager, id: number, input: CorrectionInput) {
+  const store = dbManager.getSessionStore();
+  const original = store.db.query(`SELECT o.type, o.project, o.concepts, o.files_read, o.files_modified, s.platform_source
+    FROM observations o LEFT JOIN sdk_sessions s ON s.memory_session_id = o.memory_session_id WHERE o.id = ?`).get(id) as {
+      type: string; project: string; concepts: string | null; files_read: string | null; files_modified: string | null; platform_source: string | null;
+    } | null;
+  if (!original) throw new CurationError(404, `Memory #${id} not found`);
+  const list = (json: string | null): string[] => {
+    try {
+      const value: unknown = JSON.parse(json || '[]');
+      return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
+    } catch { return []; }
+  };
+  const platformSource = original.platform_source ?? undefined;
+  const observation = {
+    type: original.type, title: input.title.trim(), subtitle: `Corrects #${id}`, facts: input.facts, narrative: input.text.trim(),
+    concepts: list(original.concepts), files_read: list(original.files_read), files_modified: list(original.files_modified),
+    metadata: JSON.stringify({ corrects: id }),
+  };
+  const { sessionId, result } = store.db.transaction(() => {
+    const session = store.getOrCreateManualSession(original.project, platformSource);
+    const stored = store.storeObservation(session, original.project, observation, 0, 0, undefined, undefined, { skipTitleDedup: true });
+    if (stored.id === id) throw new CurationError(400, 'The correction says the same as the memory');
+    applyCuration(store.db, { ids: [id], action: 'correct', otherId: stored.id });
+    return { sessionId: session, result: stored };
+  }).immediate();
+  announceSavedMemory(dbManager, sessionId, original.project, observation, result, platformSource);
+  logger.info('HTTP', 'Memory corrected', { id, by: result.id });
+  return { id: result.id, project: original.project };
 }

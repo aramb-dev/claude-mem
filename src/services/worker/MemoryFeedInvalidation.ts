@@ -18,6 +18,7 @@ const LOCAL_KIND: Record<string, MemoryKind> = {
   saveNativeUserPrompt: 'prompt',
   importUserPrompt: 'prompt',
   'delete-observation': 'observation',
+  'curate-memory': 'observation',
   'delete-summary': 'summary',
   'delete-prompt': 'prompt',
 };

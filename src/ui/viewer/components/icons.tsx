@@ -89,6 +89,13 @@ export const RefreshIcon = ({ size }: { size?: number }) => (
 export const ArrowDownToLineIcon = ({ size }: { size?: number }) => (
   <Icon size={size}><line x1="12" y1="3" x2="12" y2="15" /><polyline points="6 9 12 15 18 9" /><line x1="5" y1="21" x2="19" y2="21" /></Icon>
 );
+/** A proofreader's caret: what follows was written in. Drawn in the brand's red (.recall-caret). */
+export const CaretMark = () => (
+  <svg className="recall-caret" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2.5 13.5 8 3l5.5 10.5" /></svg>
+);
+export const PinIcon = ({ size }: { size?: number }) => (
+  <Icon size={size}><line x1="12" y1="17" x2="12" y2="22" /><path d="M5 17h14v-1.8a2 2 0 0 0-1.1-1.8l-1.8-.9A2 2 0 0 1 15 10.8V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.8a2 2 0 0 1-1.1 1.7l-1.8.9A2 2 0 0 0 5 15.2Z" /></Icon>
+);
 export const XIcon = ({ size }: { size?: number }) => <Icon size={size}><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></Icon>;
 // Settings (Phase 10): read-only lock, show/hide a secret, the preview's note and the saved line (its close uses XIcon above).
 export const LockIcon = ({ size }: { size?: number }) => (

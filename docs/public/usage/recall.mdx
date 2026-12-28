@@ -1,0 +1,53 @@
+---
+title: "Recall"
+description: "Come back to a project after weeks away: what was decided, why, and whether it still holds"
+---
+
+# Recall
+
+Recall is the memory viewer's page for questions about the past. Open the viewer (`http://localhost:37777/viewer`), then **Recall**. My Work's Find work also opens it with the words you typed.
+
+## Pick up a project
+
+With a project chosen and nothing typed, Recall shows:
+
+- **Where you left off**: the last session's summary and its next step.
+- **Did these change?**: older decisions that later work says it replaced. You answer; nothing is marked for you.
+- **What holds**: pinned memories and the decisions that nobody has replaced.
+- **Watch out for**: the gotchas saved along the way.
+- **What changed**: replaced memories, struck through, each with the one that holds now.
+
+## Ask a question
+
+Type a question, a file name, an error or a name. Recall searches every saved memory, not only the loaded timeline. When a memory that matches was replaced, the one that holds is listed above it. Narrow the answers by project, by kind, or by whether they still hold.
+
+Open a memory to read why it was made, its facts and files, what came before and after on the same files, and the session and prompt it came from. **Escape** closes it and returns to its row. The arrow keys, or `j` and `k`, move through the list.
+
+## Keep memory true
+
+| Action | What it does |
+|---|---|
+| **Pin** | Starts every new session in the project with this memory (up to 10). |
+| **Correct** | Saves a new version that replaces this one. The old text stays, with its session. |
+| **No longer true** | Keeps the memory findable, and out of new sessions. |
+| **Replaced by another memory** | Links it to the one that took its place. |
+| **It still holds** | Takes either mark back. |
+| **Delete for good** | Removes the memory. This cannot be undone. |
+
+Tick several answers to pin, mark or copy them together. **Copy as Markdown** writes a note you can paste in a pull request.
+
+## What your agents see
+
+- A new session starts with a short **Still holds** section above the recent work: every pinned memory, and up to 5 older decisions that would otherwise have dropped off the list. Set `CLAUDE_MEM_CONTEXT_STANDING_COUNT` to another number, or to `0` for no section.
+- Search results mark a replaced memory as `[replaced by #id]` and list the one that holds first.
+
+Agents read these marks. They cannot set them.
+
+## How a replacement is found
+
+No model is asked. A later memory is suggested only when it changed one of the same files, a sentence in it says something was replaced, removed or moved away from, and that sentence names what the older memory's title is about. The page shows you that sentence.
+
+## Limits
+
+- Pins and marks are stored in this machine's database. Cloud Sync does not carry them. A correction is an ordinary memory and does sync.
+- The hosted server runtime does not have Recall.

@@ -240,4 +240,6 @@ export const settingsKo: Record<string, string> = {
   'Copy preview': '미리 보기 복사',
   'Leave without saving? Your 1 unsaved change will be lost.': '저장하지 않고 나갈까요? 저장하지 않은 변경 1개가 사라집니다.',
   'Leave without saving? Your {count} unsaved changes will be lost.': '저장하지 않고 나갈까요? 저장하지 않은 변경 {count}개가 사라집니다.',
+  'Let a local endpoint fall back to Claude': '로컬 엔드포인트가 Claude로 대체되도록 허용',
+  'Off: when an endpoint on this computer or your network cannot serve, saving pauses and nothing is sent to Anthropic.': '끄면 이 컴퓨터나 내 네트워크의 엔드포인트가 응답하지 못할 때 저장이 일시 중지되며 Anthropic으로 아무것도 전송되지 않습니다.',
 };

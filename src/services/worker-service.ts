@@ -209,6 +209,7 @@ import { MemoryFileWatcher } from './memory/file-watcher.js';
 import { parseMemoryWatchRoots } from './memory/config.js';
 import { saveMemory } from './memory/save-memory.js';
 import { MemoryIngestRoutes } from './worker/http/routes/MemoryIngestRoutes.js';
+import { StandingRoutes } from './worker/http/routes/StandingRoutes.js';
 import { DedupRoutes } from './worker/http/routes/DedupRoutes.js';
 import { CorpusRoutes } from './worker/http/routes/CorpusRoutes.js';
 import { ChromaRoutes } from './worker/http/routes/ChromaRoutes.js';
@@ -1264,6 +1265,7 @@ export class WorkerService implements WorkerRef {
       });
       this.searchRoutes = new SearchRoutes(searchManager, this.contextCacheService, this.syncClient, contextReader);
       this.server.registerRoutes(this.searchRoutes);
+      this.server.registerRoutes(new StandingRoutes(this.dbManager, searchManager));
       this.contextCacheService.start();
       logger.info('WORKER', 'SearchManager initialized and search routes registered');
 

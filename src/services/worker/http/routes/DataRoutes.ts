@@ -31,6 +31,7 @@ import { resolveDateBound } from '../../../../shared/date-bounds.js';
 import { AppError } from '../../../server/ErrorHandler.js';
 import { listingOffsetCapMessage, capListingPage } from '../../../../shared/listing-offset-cap.js';
 import { parseStringListField } from '../../../sync/string-list-field.js';
+import { markStanding } from '../../../memory/standing/lineage.js';
 import { projectReadKeysFor } from '../../search/project-where-filter.js';
 import { scheduleChromaRowCleanup, type IndexedRowKind } from '../../../sync/chroma-row-cleanup.js';
 import { eraseDeliverableReviews } from '../../../work-view/automatic-deliverable-reviews.js';
@@ -336,7 +337,7 @@ export class DataRoutes extends BaseRouteHandler {
     const store = this.dbManager.getSessionStore();
     const platformSource = this.getOptionalPlatformSourceFromRequest(req);
     const readKeys = projectReadKeysFor(store, project, projects);
-    const observations = store.getObservationsByIds(ids, { orderBy, limit, project, projects: readKeys, platformSource });
+    const observations = markStanding(store.db, store.getObservationsByIds(ids, { orderBy, limit, project, projects: readKeys, platformSource }));
 
     res.json(observations.map(observation => withObservationMedia(observation, true)));
   });

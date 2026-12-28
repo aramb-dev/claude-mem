@@ -9,7 +9,7 @@ When the observer's provider can't serve (its allowance is spent, it stays rate 
 
 **By default, that work moves to your Anthropic plan (Claude)** for as long as the provider is held, provided Claude can run on this machine (a Claude Code login, or an `ANTHROPIC_API_KEY` / `ANTHROPIC_AUTH_TOKEN` in `~/.claude-mem/.env`). When the cooldown ends, one generator probes the original provider; if it answers, everything moves back on its own. If Claude can't run, or you turn the fallback off, saving pauses: activity during the pause isn't saved, and saving starts again with new activity once the provider can serve.
 
-This applies when your selected provider is the claude-mem observer (cmem.ai), OpenRouter, Gemini, Codex, or an OpenAI-compatible endpoint. When Claude is your selected provider, it can also switch between its two credentials, an API key and your Claude Code login: see [Claude credential fallback](#claude-credential-fallback).
+This applies when your selected provider is the claude-mem observer (cmem.ai), OpenRouter, Gemini, Codex, or a hosted OpenAI-compatible endpoint. An endpoint on your own computer or network does not fall back to Claude unless you allow it (`CLAUDE_MEM_LOCAL_ENDPOINT_CLAUDE_FALLBACK`). When Claude is your selected provider, it can also switch between its two credentials, an API key and your Claude Code login: see [Claude credential fallback](#claude-credential-fallback).
 
 ## Settings
 
@@ -18,6 +18,7 @@ Add these to `~/.claude-mem/settings.json`, or set them in the viewer under **Se
 | Setting | Values | Meaning |
 |---|---|---|
 | `CLAUDE_MEM_QUOTA_FALLBACK_PROVIDER` | `claude` (the default; `""` means the same), `codex`, `gemini`, `openrouter`, `openai-compatible`, `off` | Where observation work goes while the selected provider can't serve. `off` turns the fallback off: saving pauses until the provider can serve again. |
+| `CLAUDE_MEM_LOCAL_ENDPOINT_CLAUDE_FALLBACK` | `false` (the default), `true` | For an **OpenAI-compatible endpoint on this computer or your network** (Ollama, LM Studio). `false`: its work never moves to Claude, so nothing leaves your network because a local server is down; saving pauses instead, and activity from that time may not be saved. `true` allows it. A fallback you pick by name (`codex`, `gemini`, `openrouter`) still applies. |
 | `CLAUDE_MEM_QUOTA_FALLBACK_MODEL` | `""` or a Claude model id or alias | The model for a **Claude** fallback run. Empty keeps `CLAUDE_MEM_MODEL` and tier routing. Ignored for every other fallback. |
 | `CLAUDE_MEM_QUOTA_FALLBACK_AUTH_METHOD` | `""` (the default, off), `subscription`, `api-key` | For a **Claude** observer: the other credential to run on while the primary one is held for quota. Tried before `CLAUDE_MEM_QUOTA_FALLBACK_PROVIDER`. See below. |
 

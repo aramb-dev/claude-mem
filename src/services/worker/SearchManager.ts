@@ -29,6 +29,8 @@ import { acceptsSemanticDistance, isCategoryRequested } from './search/types.js'
 import { ResultFormatter } from './search/ResultFormatter.js';
 import { ChromaUnavailableError } from './search/errors.js';
 import { buildProjectWhereFilter, projectReadKeysFor } from './search/project-where-filter.js';
+import { hasCurationTables } from '../memory/standing/curation-store.js';
+import { currentFirst, markStanding, memoriesNamingFile } from '../memory/standing/lineage.js';
 import { scopeRowIdsFor } from './search/scope-row-ids.js';
 
 /**
@@ -510,6 +512,29 @@ export class SearchManager {
     return { ...result, ...raw, content: [...result.content, { type: 'text', text: formatDeepSearch(raw) }] };
   }
 
+  /**
+   * Two corrections to a ranking neither index can make. A query that is a file name finds the memories recorded on that
+   * file, which their text need not name. And a memory a person marked as replaced is followed to the one that holds.
+   */
+  private withStanding(
+    observations: ObservationSearchResult[], query: string, projects: string[], { mayAdd, limit }: { mayAdd: boolean; limit?: number },
+  ): ObservationSearchResult[] {
+    const db = this.sessionStore?.db;
+    if (!db || !hasCurationTables(db)) return observations;
+    if (!mayAdd) return markStanding(db, observations);
+    const named = memoriesNamingFile(db, query, projects, limit ?? SEARCH_CONSTANTS.DEFAULT_LIMIT);
+    const found = observations.map(row => row.id);
+    // Each list's best rows first, in turn: the path list is ordered by date, not by how well a row answers.
+    const ranked = [...new Set(Array.from({ length: Math.max(named.length, found.length) }, (_, i) => [named[i], found[i]]).flat())]
+      .filter((id): id is number => id !== undefined);
+    const { order } = currentFirst(db, ranked);
+    const kept = limit === undefined ? order : order.slice(0, limit);
+    const known = new Map(observations.map(row => [row.id, row]));
+    const missing = kept.filter(id => !known.has(id));
+    if (missing.length) for (const row of this.sessionStore.getObservationsByIds(missing)) known.set(row.id, row as ObservationSearchResult);
+    return markStanding(db, kept.flatMap(id => known.get(id) ?? []));
+  }
+
   private async searchMemory(
     args: any,
     telemetryOut: SearchTelemetryEnvelope | undefined,
@@ -685,6 +710,15 @@ export class SearchManager {
         logger.error('WORKER', message, {}, errorObject);
         chromaFailed = true;
       }
+    }
+
+    if (searchObservations && query && !chromaFailed) {
+      observations = this.withStanding(observations, query, projectReadKeys, {
+        // A filter is a promise about every row, and a later page must not repeat what the first one added.
+        mayAdd: !effectiveObsType && !concepts?.length && !files?.length && !options.dateRange && !options.platformSource
+          && (options.orderBy ?? 'relevance') === 'relevance' && Number(options.offset || 0) === 0 && format !== 'export',
+        limit: options.limit ? Number(options.limit) : undefined,
+      });
     }
 
     state.status = !searchObservations ? 'not_requested' : chromaFailed ? 'error'

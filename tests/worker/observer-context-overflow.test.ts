@@ -100,6 +100,7 @@ function makeQueue(session: ActiveSession, messages: unknown[]) {
   let claimed = false;
   return {
     pending,
+    claimNextObservation: () => null,
     getMessageIterator: async function* () {
       while (pending.length > 0 && !session.abortController.signal.aborted) {
         claimed = true;

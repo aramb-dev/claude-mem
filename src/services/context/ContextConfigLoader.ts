@@ -69,12 +69,13 @@ export function loadContextConfig(): ContextConfig {
   );
 
   const defaults = SettingsDefaultsManager.getAllDefaults();
-  const count = (key: 'CLAUDE_MEM_CONTEXT_OBSERVATIONS' | 'CLAUDE_MEM_CONTEXT_FULL_COUNT' | 'CLAUDE_MEM_CONTEXT_SESSION_COUNT') =>
+  const count = (key: 'CLAUDE_MEM_CONTEXT_OBSERVATIONS' | 'CLAUDE_MEM_CONTEXT_FULL_COUNT' | 'CLAUDE_MEM_CONTEXT_SESSION_COUNT' | 'CLAUDE_MEM_CONTEXT_STANDING_COUNT') =>
     parseContextCount(key, settings[key], defaults[key]);
   return {
     totalObservationCount: count('CLAUDE_MEM_CONTEXT_OBSERVATIONS'),
     fullObservationCount: count('CLAUDE_MEM_CONTEXT_FULL_COUNT'),
     sessionCount: count('CLAUDE_MEM_CONTEXT_SESSION_COUNT'),
+    standingCount: count('CLAUDE_MEM_CONTEXT_STANDING_COUNT'),
     showReadTokens: settings.CLAUDE_MEM_CONTEXT_SHOW_READ_TOKENS === 'true',
     showWorkTokens: settings.CLAUDE_MEM_CONTEXT_SHOW_WORK_TOKENS === 'true',
     observationTypes,

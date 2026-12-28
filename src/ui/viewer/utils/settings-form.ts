@@ -17,6 +17,7 @@ export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
 export const SETTING_RANGES = {
   CLAUDE_MEM_CONTEXT_OBSERVATIONS: { min: 0, max: 200, decimals: false },
   CLAUDE_MEM_CONTEXT_SESSION_COUNT: { min: 0, max: 50, decimals: false },
+  CLAUDE_MEM_CONTEXT_STANDING_COUNT: { min: 0, max: 20, decimals: false },
   CLAUDE_MEM_CONTEXT_FULL_COUNT: { min: 0, max: 20, decimals: false },
   CLAUDE_MEM_BACKUP_INTERVAL_HOURS: { min: 1, max: 168, decimals: true },
   CLAUDE_MEM_BACKUP_RETAIN_COUNT: { min: 1, max: 100, decimals: false },

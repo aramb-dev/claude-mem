@@ -11,10 +11,11 @@ const DELETE_FAILURES = new Set([
   'Stopped waiting for the delete. If the worker finishes it anyway, this memory leaves the list.',
   'Stopped waiting for the delete. If the worker finishes it anyway, this session leaves the list.',
 ]);
+const NO_RECALL = 'This memory worker does not have Recall. Update claude-mem, then restart its worker.';
 
 /** Render application-owned English errors; never translate opaque error details. */
 export function translateViewerError(message: string, t: Translate): string {
-  if (DELETE_FAILURES.has(message) || message === 'Failed to load more data') return t(message);
+  if (DELETE_FAILURES.has(message) || message === NO_RECALL || message === 'Failed to load more data') return t(message);
 
   const http = /^Not deleted: the worker answered HTTP (\d+)\.$/.exec(message);
   if (http) return interpolate(t('Not deleted: the worker answered HTTP {status}.'), { status: http[1] });

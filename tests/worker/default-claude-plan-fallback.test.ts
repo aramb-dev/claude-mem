@@ -51,6 +51,11 @@ const ENV_KEYS = [
   'CLAUDE_MEM_QUOTA_FALLBACK_PROVIDER',
   'CLAUDE_MEM_QUOTA_FALLBACK_MODEL',
   'CLAUDE_MEM_TIER_ROUTING_ENABLED',
+  'CLAUDE_MEM_LOCAL_ENDPOINT_CLAUDE_FALLBACK',
+  'CLAUDE_MEM_OPENAI_COMPAT_PRESET',
+  'CLAUDE_MEM_OPENAI_COMPAT_BASE_URL',
+  'CLAUDE_MEM_OPENAI_COMPAT_API_KEY',
+  'CLAUDE_MEM_OPENAI_COMPAT_MODEL',
 ] as const;
 
 /** Memory on the cmem.ai gateway, the fallback setting left as an install has it. */
@@ -124,6 +129,32 @@ describe('default Anthropic-plan fallback: dispatch', () => {
     expect(routeAroundUnservableProvider('openrouter', 'Empty response from OpenRouter', 'unavailable')).toBe('claude');
     expect(getQuotaCooldown('openrouter')?.window).toBe('unavailable');
     expect(selectProviderForGenerator().provider).toBe('claude');
+  });
+
+  it('never sends a local endpoint\'s work to Claude by default, and does when the owner allows it', () => {
+    const pinEndpoint = (baseUrl: string) => Object.assign(process.env, {
+      CLAUDE_MEM_PROVIDER: 'openai-compatible', CLAUDE_MEM_OPENAI_COMPAT_PRESET: 'custom', CLAUDE_MEM_OPENAI_COMPAT_BASE_URL: baseUrl,
+      CLAUDE_MEM_OPENAI_COMPAT_API_KEY: 'fixture-key', CLAUDE_MEM_OPENAI_COMPAT_MODEL: 'fixture-model',
+    });
+    for (const local of ['http://localhost:11434/v1', 'http://192.168.1.20:1234/v1', 'http://studio.local:8000/v1']) {
+      pinEndpoint(local);
+      // 'claude' is what a settings file holds as its written default, so it is not consent either.
+      for (const written of ['', 'claude']) {
+        process.env.CLAUDE_MEM_QUOTA_FALLBACK_PROVIDER = written;
+        expect(routeAroundUnservableProvider('openai-compatible', 'connection refused', 'unavailable')).toBeNull();
+        recordQuotaExhausted('openai-compatible', 'connection refused', 'unavailable');
+        expect(selectProviderForGenerator()).toEqual({ provider: 'openai-compatible', gatewayProbeClaimId: null });
+        expect(getSelectedProvider()).toBe('openai-compatible');
+        clearQuotaCooldown('openai-compatible');
+      }
+    }
+    process.env.CLAUDE_MEM_LOCAL_ENDPOINT_CLAUDE_FALLBACK = 'true';
+    expect(routeAroundUnservableProvider('openai-compatible', 'connection refused', 'unavailable')).toBe('claude');
+    clearQuotaCooldown('openai-compatible');
+    // A hosted endpoint keeps the default.
+    process.env.CLAUDE_MEM_LOCAL_ENDPOINT_CLAUDE_FALLBACK = 'false';
+    pinEndpoint('https://hosted.example.com/v1');
+    expect(routeAroundUnservableProvider('openai-compatible', 'upstream 503', 'unavailable')).toBe('claude');
   });
 
   it('stays on the primary, arming nothing, when no Claude login or key exists', () => {

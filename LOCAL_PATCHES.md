@@ -63,3 +63,15 @@ the updater prints a note about it.
 The auto-update state file and its reader are gone too: `src/services/auto-update/`
 is empty, so the SessionStart launcher no longer warns about an interrupted
 install and unreachable hooks no longer hold back for a planned restart.
+
+## Recall and memory standing
+
+Since `17.2.1-aramb.4` a saved memory can be pinned, corrected, or marked as
+replaced or no longer true. The viewer's Recall page is where a person does it;
+agents read the marks and cannot set them. `docs/architecture/memory-standing.md`
+has the design. Upstream merges are likely to touch `SearchManager.ts`,
+`ContextBuilder.ts` and `App.tsx`.
+
+An observer on a local OpenAI-compatible endpoint no longer falls back to Claude
+by default. Set `CLAUDE_MEM_LOCAL_ENDPOINT_CLAUDE_FALLBACK` to `true` for the
+upstream behavior.
