@@ -33,6 +33,9 @@ import { hasCurationTables } from '../memory/standing/curation-store.js';
 import { currentFirst, markStanding, memoriesNamingFile } from '../memory/standing/lineage.js';
 import { scopeRowIdsFor } from './search/scope-row-ids.js';
 
+/** Rows in a keyword page when the caller names no limit; SessionSearch's own default. */
+const KEYWORD_PAGE = 50;
+
 /**
  * Ceiling for `depth_before` / `depth_after` on the timeline route. Every unit
  * is a row fetched and rendered, so an unbounded depth turns one request into a
@@ -515,20 +518,21 @@ export class SearchManager {
   /**
    * Two corrections to a ranking neither index can make. A query that is a file name finds the memories recorded on that
    * file, which their text need not name. And a memory a person marked as replaced is followed to the one that holds.
+   * `observations` is the ranking from its first row, and the page is cut here: a page cut before the additions would lose
+   * the rows they push off its end and show the added ones again.
    */
   private withStanding(
-    observations: ObservationSearchResult[], query: string, projects: string[], { mayAdd, limit }: { mayAdd: boolean; limit?: number },
+    observations: ObservationSearchResult[], query: string, projects: string[], { offset, end }: { offset: number; end?: number },
   ): ObservationSearchResult[] {
     const db = this.sessionStore?.db;
-    if (!db || !hasCurationTables(db)) return observations;
-    if (!mayAdd) return markStanding(db, observations);
-    const named = memoriesNamingFile(db, query, projects, limit ?? SEARCH_CONSTANTS.DEFAULT_LIMIT);
+    if (!db || !hasCurationTables(db)) return observations.slice(offset, end);
+    const named = memoriesNamingFile(db, query, projects, end ?? offset + SEARCH_CONSTANTS.DEFAULT_LIMIT);
     const found = observations.map(row => row.id);
     // Each list's best rows first, in turn: the path list is ordered by date, not by how well a row answers.
     const ranked = [...new Set(Array.from({ length: Math.max(named.length, found.length) }, (_, i) => [named[i], found[i]]).flat())]
       .filter((id): id is number => id !== undefined);
     const { order } = currentFirst(db, ranked);
-    const kept = limit === undefined ? order : order.slice(0, limit);
+    const kept = order.slice(offset, end);
     const known = new Map(observations.map(row => [row.id, row]));
     const missing = kept.filter(id => !known.has(id));
     if (missing.length) for (const row of this.sessionStore.getObservationsByIds(missing)) known.set(row.id, row as ObservationSearchResult);
@@ -582,6 +586,12 @@ export class SearchManager {
     const searchObservations = isCategoryRequested(category, 'observations');
     const searchSessions = isCategoryRequested(category, 'sessions');
     const searchPrompts = isCategoryRequested(category, 'prompts');
+
+    // A filter is a promise about every row, so only an unfiltered relevance search takes rows the ranking did not find.
+    const mayAddCurrent = searchObservations && Boolean(query) && format !== 'export' && (options.orderBy ?? 'relevance') === 'relevance'
+      && !effectiveObsType && !concepts?.length && !files?.length && !options.dateRange && !options.platformSource;
+    const page: { offset: number; end?: number } = { offset: Number(options.offset || 0) };
+    if (options.limit) page.end = page.offset + Number(options.limit);
 
     if (!query) {
       logger.debug('SEARCH', 'Filter-only query (no query text), using direct SQLite filtering', { enablesDateFilters: true });
@@ -676,7 +686,7 @@ export class SearchManager {
 
       if (!chromaFailed) {
         const end = limit === undefined ? undefined : offset + limit;
-        observations = observations.slice(offset, end);
+        if (!mayAddCurrent) observations = observations.slice(offset, end);
         sessions = sessions.slice(offset, end);
         prompts = prompts.slice(offset, end);
       }
@@ -688,9 +698,14 @@ export class SearchManager {
       }
       try {
         if (searchObservations) {
+          const wanted = { ...options, type: effectiveObsType, concepts, files };
+          if (mayAddCurrent && !chromaFailed) {
+            page.end ??= page.offset + KEYWORD_PAGE;
+            if (page.offset > 0) Object.assign(wanted, { offset: 0, limit: page.end });
+          }
           observations = this.contextReader
-            ? await this.contextReader.searchObservations(query, { ...options, type: effectiveObsType, concepts, files })
-            : this.sessionSearch.searchObservations(query, { ...options, type: effectiveObsType, concepts, files });
+            ? await this.contextReader.searchObservations(query, wanted)
+            : this.sessionSearch.searchObservations(query, wanted);
         }
         if (searchSessions) {
           sessions = this.contextReader
@@ -712,14 +727,10 @@ export class SearchManager {
       }
     }
 
-    if (searchObservations && query && !chromaFailed) {
-      observations = this.withStanding(observations, query, projectReadKeys, {
-        // A filter is a promise about every row, and a later page must not repeat what the first one added.
-        mayAdd: !effectiveObsType && !concepts?.length && !files?.length && !options.dateRange && !options.platformSource
-          && (options.orderBy ?? 'relevance') === 'relevance' && Number(options.offset || 0) === 0 && format !== 'export',
-        limit: options.limit ? Number(options.limit) : undefined,
-      });
-    }
+    // Rows the search did return are marked whichever way they were found, a fallback after a Chroma error included. An
+    // export holds the stored rows alone: a mark belongs to this machine.
+    if (mayAddCurrent && !chromaFailed) observations = this.withStanding(observations, query, projectReadKeys, page);
+    else if (this.sessionStore?.db && format !== 'export') observations = markStanding(this.sessionStore.db, observations);
 
     state.status = !searchObservations ? 'not_requested' : chromaFailed ? 'error'
       : observations.length ? 'success_nonempty' : 'success_empty';
@@ -1119,6 +1130,7 @@ export class SearchManager {
     } else {
       try {
         results = this.sessionSearch.searchObservations(query, { ...options, limit });
+        if (this.sessionStore?.db) results = markStanding(this.sessionStore.db, results);
       } catch (ftsError) {
         logger.warn('SEARCH', 'FTS fallback failed for observations', {}, ftsError instanceof Error ? ftsError : undefined);
       }

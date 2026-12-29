@@ -3,7 +3,7 @@
 /** Reads that connect a memory to what came before it, what came after it and where it came from. SQLite only. */
 import type { Database } from 'bun:sqlite';
 import type {
-  BriefSession, FileNeighbour, MemoryCard, MemoryDossier, ProjectBrief, RecallRow, SuccessorEvidence,
+  BriefSession, FileNeighbour, MemoryCard, MemoryDossier, MemoryStanding, ProjectBrief, RecallRow, SuccessorEvidence,
 } from '../../../ui/memory-standing.js';
 import { stripMemoryTags } from '../../../utils/tag-stripping.js';
 import { projectReadKeys, projectScopeSql } from '../../sqlite/project-read-keys.js';
@@ -199,7 +199,7 @@ export function markStanding<T extends { id: number }>(db: Database, rows: T[]):
   if (rows.length === 0 || !hasCurationTables(db)) return rows;
   const settled = new Map((db.query(`SELECT observation_id AS id, standing, replaced_by FROM memory_curation
     WHERE standing <> 'holds' AND observation_id IN (SELECT value FROM json_each(?))`).all(JSON.stringify(rows.map(row => row.id))) as Array<{
-      id: number; standing: 'replaced' | 'retired'; replaced_by: number | null;
+      id: number; standing: Exclude<MemoryStanding, 'holds'>; replaced_by: number | null;
     }>).map(row => [row.id, row]));
   return rows.map(row => {
     const state = settled.get(row.id);

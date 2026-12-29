@@ -9,6 +9,7 @@ import { SessionSearch } from '../../src/services/sqlite/SessionSearch.js';
 import { SessionStore } from '../../src/services/sqlite/SessionStore.js';
 import type { DatabaseManager } from '../../src/services/worker/DatabaseManager.js';
 import { FormattingService } from '../../src/services/worker/FormattingService.js';
+import { applyCuration } from '../../src/services/memory/standing/curation-store.js';
 import { SearchManager } from '../../src/services/worker/SearchManager.js';
 import { TimelineService } from '../../src/services/worker/TimelineService.js';
 import { StandingRoutes } from '../../src/services/worker/http/routes/StandingRoutes.js';
@@ -101,5 +102,37 @@ describe('what an agent sees', () => {
     expect(text).toContain(`Background jobs run on BullMQ [replaced by #${id('queue-pg')}]`);
     const filtered = await search.search({ query: 'delayed jobs rate limits', project: 'ledger-api', obs_type: 'decision', format: 'json' });
     expect(filtered.observations.every((row: { type: string }) => row.type === 'decision')).toBe(true);
+  });
+
+  it('gives every match once across pages when a replacement is moved up', async () => {
+    const query = 'jobs';
+    const found = async (page: object): Promise<number[]> => (await search.search({ query, project: 'ledger-api', type: 'observations', format: 'json', ...page }))
+      .observations.map((row: { id: number }) => row.id);
+    const ranking = await found({ limit: 40 });
+    expect(ranking.length).toBeGreaterThan(2);
+    // The first match is replaced by the last, and by one the words do not find at all.
+    for (const current of [ranking.at(-1)!, id('timezone-gotcha')]) {
+      applyCuration(store.db, { ids: [ranking[0]], action: 'replace', otherId: current });
+      const whole = await found({ limit: 41 });
+      expect(whole.slice(0, 2)).toEqual([current, ranking[0]]);
+      expect(new Set(whole)).toEqual(new Set([current, ...ranking]));
+      for (const limit of [1, 2, 3]) {
+        const paged: number[] = [];
+        for (let offset = 0; offset < whole.length; offset += limit) paged.push(...await found({ limit, offset }));
+        expect(paged).toEqual(whole);
+      }
+    }
+  });
+
+  it('marks a retired memory in a search without words, in keyword fallback and by type, and not in an export', async () => {
+    applyCuration(store.db, { ids: [id('queue-bull')], action: 'retire' });
+    const broken = { queryChroma: async () => { throw new Error('chroma is down'); } };
+    const fallback = new SearchManager(new SessionSearch(store.db), store, broken as never, new FormattingService(), new TimelineService());
+    const standingOf = async (manager: SearchManager, args: object) => (await manager.search({ project: 'ledger-api', type: 'observations', format: 'json', limit: 400, ...args }))
+      .observations.find((row: { id: number }) => row.id === id('queue-bull'));
+    expect((await standingOf(search, { obs_type: 'decision' })).standing).toBe('retired');
+    expect((await standingOf(fallback, { query: 'BullMQ' })).standing).toBe('retired');
+    expect((await search.searchObservations({ query: 'BullMQ', project: 'ledger-api' })).content[0].text).toContain('[no longer true');
+    expect(await standingOf(search, { query: 'BullMQ', format: 'export' })).not.toHaveProperty('standing');
   });
 });

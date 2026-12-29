@@ -45,6 +45,14 @@ describe('curation store', () => {
     expect(card('sessions-postgres').standing).toBe('holds');
   });
 
+  it('refuses a loop through the middle of a chain', () => {
+    const [a, b, c] = [id('sessions-redis'), id('sessions-postgres'), id('rate-limit')];
+    applyCuration(store.db, { ids: [a], action: 'replace', otherId: b });
+    applyCuration(store.db, { ids: [b], action: 'replace', otherId: c });
+    expect(() => applyCuration(store.db, { ids: [b], action: 'replace', otherId: a })).toThrow(`was itself replaced by #${b}`);
+    expect(currentVersionOf(store.db, a)).toBe(c);
+  });
+
   it('moves a pin to the version that replaces the memory and drops it when the memory is retired', () => {
     applyCuration(store.db, { ids: [id('sessions-redis'), id('rate-limit')], action: 'pin' });
     applyCuration(store.db, { ids: [id('sessions-redis')], action: 'replace', otherId: id('sessions-postgres') });
