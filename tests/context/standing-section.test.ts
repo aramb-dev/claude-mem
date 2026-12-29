@@ -67,6 +67,17 @@ describe('the "Still holds" section', () => {
     expect(found).not.toContain(id('web-money'));
   });
 
+  it('stands alone when the timeline and the summaries are empty', () => {
+    applyCuration(store.db, { ids: [id('timezone-gotcha')], action: 'pin' });
+    for (const forHuman of [false, true]) {
+      const alone = (items: ReturnType<typeof standing>) => renderContextFromRows({ observations: [], summaries: [], standing: items },
+        { includeHealthWarning: false }, forHuman, { config, cwd: '/nowhere' }).text;
+      expect(alone(standing())).toContain(`${id('timezone-gotcha')} `);
+      expect(alone(standing())).not.toContain('No previous sessions');
+      expect(alone([])).toContain('revious sessions');
+    }
+  });
+
   it('stays inside the delivery limit and is off at 0', () => {
     expect(render(false, CONTEXT_OUTPUT_LIMIT - 1500).length).toBeLessThanOrEqual(1500);
     config.standingCount = 0;

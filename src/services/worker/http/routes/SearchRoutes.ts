@@ -12,6 +12,7 @@ import { scopedProjects } from '../../../sqlite/project-read-keys.js';
 import { validateBody } from '../middleware/validateBody.js';
 import { isForeignBrowserRead } from './SettingsRoutes.js';
 import { logger } from '../../../../utils/logger.js';
+import { markStanding } from '../../../memory/standing/lineage.js';
 import { groupByDate } from '../../../../shared/timeline-formatting.js';
 import {
   SEMANTIC_CONTEXT_MAX_LIMIT,
@@ -285,7 +286,9 @@ export class SearchRoutes extends BaseRouteHandler {
         ? rawFilePath.split(',')[0].trim()
         : rawFilePath;
 
-    const { observations, sessions } = await orchestrator.findByFile(filePath, query);
+    const { observations: found, sessions } = await orchestrator.findByFile(filePath, query);
+    const db = this.searchManager.getSessionStore()?.db;
+    const observations = db ? markStanding(db, found) : found;
     const totalResults = observations.length + sessions.length;
 
     if (totalResults === 0) {

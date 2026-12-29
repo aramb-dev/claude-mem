@@ -553,7 +553,7 @@ export function renderContextFromRows(
   const { observations, summaries, standing = [] } = rows;
   const { config, cwd } = scope;
 
-  if (observations.length === 0 && summaries.length === 0) {
+  if (observations.length === 0 && summaries.length === 0 && standing.length === 0) {
     return {
       text: forHuman
         ? prependObserverHealthWarning(healthWarningForContext(input, true), renderHumanEmptyState(renderHeader(config, true)))

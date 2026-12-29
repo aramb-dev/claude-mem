@@ -74,17 +74,20 @@ export class CurationError extends Error {
   }
 }
 
+/** A memory and every version after it, in order. */
+function replacementChain(db: Database, id: number): number[] {
+  const next = db.query("SELECT replaced_by FROM memory_curation WHERE observation_id = ? AND standing = 'replaced'");
+  const chain = [id];
+  for (;;) {
+    const row = next.get(chain.at(-1)!) as { replaced_by: number | null } | null;
+    if (!row?.replaced_by || chain.includes(row.replaced_by)) return chain;
+    chain.push(row.replaced_by);
+  }
+}
+
 /** The end of a replacement chain: the memory that holds now, or the last one known. */
 export function currentVersionOf(db: Database, id: number): number {
-  const next = db.query("SELECT replaced_by FROM memory_curation WHERE observation_id = ? AND standing = 'replaced'");
-  const seen = new Set([id]);
-  let current = id;
-  for (;;) {
-    const row = next.get(current) as { replaced_by: number | null } | null;
-    if (!row?.replaced_by || seen.has(row.replaced_by)) return current;
-    current = row.replaced_by;
-    seen.add(current);
-  }
+  return replacementChain(db, id).at(-1)!;
 }
 
 /**
@@ -108,8 +111,9 @@ export function applyCuration(
       if (ids.includes(otherId!)) throw new CurationError(400, 'A memory cannot replace itself');
       if (cardsByIds(db, [otherId!]).length === 0) throw new CurationError(404, `Memory #${otherId} not found`);
       if (action !== 'not_replaced') {
-        const end = currentVersionOf(db, otherId!);
-        if (ids.includes(end)) throw new CurationError(409, `Memory #${otherId} was itself replaced by #${end}`);
+        // Any link, not only the last: replacing the middle of a chain with its start closes a loop too.
+        const later = replacementChain(db, otherId!).find(id => ids.includes(id));
+        if (later !== undefined) throw new CurationError(409, `Memory #${otherId} was itself replaced by #${later}`);
       }
     }
     const setStanding = db.query(`INSERT INTO memory_curation (observation_id, standing, replaced_by, updated_at_epoch) VALUES (?1, ?2, ?3, ?4)
