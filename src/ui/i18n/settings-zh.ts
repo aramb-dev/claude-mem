@@ -240,4 +240,6 @@ export const settingsZh: Record<string, string> = {
   'Copy preview': '复制预览',
   'Leave without saving? Your 1 unsaved change will be lost.': '不保存就离开？您的 1 项未保存更改将会丢失。',
   'Leave without saving? Your {count} unsaved changes will be lost.': '不保存就离开？您的 {count} 项未保存更改将会丢失。',
+  'Let a local endpoint fall back to Claude': '允许本地端点回退到 Claude',
+  'Off: when an endpoint on this computer or your network cannot serve, saving pauses and nothing is sent to Anthropic.': '关闭时：如果此计算机或您网络上的端点无法提供服务，保存会暂停，不会向 Anthropic 发送任何内容。',
 };

@@ -347,6 +347,7 @@ export class SettingsRoutes extends BaseRouteHandler {
       'CLAUDE_MEM_QUOTA_FALLBACK_PROVIDER',
       'CLAUDE_MEM_QUOTA_FALLBACK_MODEL',
       'CLAUDE_MEM_QUOTA_FALLBACK_AUTH_METHOD',
+      'CLAUDE_MEM_LOCAL_ENDPOINT_CLAUDE_FALLBACK',
       'CLAUDE_MEM_WORK_VIEW_COPY_PROVIDER',
       'CLAUDE_MEM_WORK_VIEW_COPY_MODEL',
       'CLAUDE_MEM_WORK_VIEW_AGENT',
@@ -368,6 +369,7 @@ export class SettingsRoutes extends BaseRouteHandler {
       'CLAUDE_MEM_CONTEXT_FULL_COUNT',
       'CLAUDE_MEM_CONTEXT_FULL_FIELD',
       'CLAUDE_MEM_CONTEXT_SESSION_COUNT',
+      'CLAUDE_MEM_CONTEXT_STANDING_COUNT',
       'CLAUDE_MEM_CONTEXT_SHOW_LAST_SUMMARY',
       'CLAUDE_MEM_CONTEXT_SHOW_LAST_MESSAGE',
       'CLAUDE_MEM_FILE_READ_GATE_ENABLED',
@@ -480,6 +482,10 @@ export class SettingsRoutes extends BaseRouteHandler {
       if (!(QUOTA_FALLBACK_OPTIONS as readonly string[]).includes(settings.CLAUDE_MEM_QUOTA_FALLBACK_PROVIDER)) {
         return { valid: false, error: 'CLAUDE_MEM_QUOTA_FALLBACK_PROVIDER must be empty (default) or one of: ' + QUOTA_FALLBACK_OPTIONS.join(', ') };
       }
+    }
+
+    if (settings.CLAUDE_MEM_LOCAL_ENDPOINT_CLAUDE_FALLBACK !== undefined && !['true', 'false'].includes(settings.CLAUDE_MEM_LOCAL_ENDPOINT_CLAUDE_FALLBACK)) {
+      return { valid: false, error: 'CLAUDE_MEM_LOCAL_ENDPOINT_CLAUDE_FALLBACK must be "true" or "false"' };
     }
 
     if (settings.CLAUDE_MEM_QUOTA_FALLBACK_AUTH_METHOD
@@ -624,6 +630,13 @@ export class SettingsRoutes extends BaseRouteHandler {
       const count = parseContextCountValue(settings.CLAUDE_MEM_CONTEXT_SESSION_COUNT);
       if (count === undefined || count < 0 || count > 50) {
         return { valid: false, error: 'CLAUDE_MEM_CONTEXT_SESSION_COUNT must be between 0 and 50' };
+      }
+    }
+
+    if (settings.CLAUDE_MEM_CONTEXT_STANDING_COUNT !== undefined) {
+      const count = parseContextCountValue(settings.CLAUDE_MEM_CONTEXT_STANDING_COUNT);
+      if (count === undefined || count < 0 || count > 20) {
+        return { valid: false, error: 'CLAUDE_MEM_CONTEXT_STANDING_COUNT must be between 0 and 20' };
       }
     }
 

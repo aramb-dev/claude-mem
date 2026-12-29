@@ -447,6 +447,13 @@ export function SettingsPage({
                 value={formState.CLAUDE_MEM_CONTEXT_SESSION_COUNT || DEFAULT_SETTINGS.CLAUDE_MEM_CONTEXT_SESSION_COUNT}
                 onChange={value => updateSetting('CLAUDE_MEM_CONTEXT_SESSION_COUNT', value || DEFAULT_SETTINGS.CLAUDE_MEM_CONTEXT_SESSION_COUNT)}
               />
+              <NumberField
+                label={t('Decisions that still hold')}
+                help={t('Older decisions shown above the recent work, with every pinned memory. 0 leaves both out ({min}-{max})')}
+                setting="CLAUDE_MEM_CONTEXT_STANDING_COUNT"
+                value={formState.CLAUDE_MEM_CONTEXT_STANDING_COUNT || DEFAULT_SETTINGS.CLAUDE_MEM_CONTEXT_STANDING_COUNT}
+                onChange={value => updateSetting('CLAUDE_MEM_CONTEXT_STANDING_COUNT', value || DEFAULT_SETTINGS.CLAUDE_MEM_CONTEXT_STANDING_COUNT)}
+              />
             </>)}
 
             {panel('display', <>
@@ -840,6 +847,15 @@ export function SettingsPage({
 
               {(formState.CLAUDE_MEM_QUOTA_FALLBACK_PROVIDER || 'claude') === 'claude' && (
                 <>
+                  {formState.CLAUDE_MEM_PROVIDER === 'openai-compatible' && (
+                    <ToggleSwitch
+                      id="local-endpoint-claude-fallback"
+                      label={t('Let a local endpoint fall back to Claude')}
+                      description={t('Off: when an endpoint on this computer or your network cannot serve, saving pauses and nothing is sent to Anthropic.')}
+                      checked={formState.CLAUDE_MEM_LOCAL_ENDPOINT_CLAUDE_FALLBACK === 'true'}
+                      onChange={() => toggleBoolean('CLAUDE_MEM_LOCAL_ENDPOINT_CLAUDE_FALLBACK')}
+                    />
+                  )}
                   <FormField
                     label={t('Claude Auth Method')}
                     help={t("The same CLAUDE_MEM_CLAUDE_AUTH_METHOD setting as the AI Provider's Claude Auth Method. Fallback Claude runs use the same credential, which comes from ~/.claude-mem/.env when an ANTHROPIC_BASE_URL or ANTHROPIC_API_KEY is set there.")}

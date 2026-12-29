@@ -44,6 +44,7 @@
           "usage/openai-compatible-provider",
           "usage/multi-key-rotation",
           "usage/quota-fallback",
+          "usage/recall",
           "usage/search-tools",
           "usage/knowledge-agents",
           "usage/claude-desktop",

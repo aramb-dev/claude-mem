@@ -39,12 +39,12 @@ export const MY_WORK_PLACES: readonly MyWorkPlace[] = MY_WORK_PLACE_IDS.map(myWo
 export const MEMORY_PLACE = { label: 'Memory', address: '/viewer' } as const
 
 /**
- * Memory's own pages that My Work links to: its settings (the Workspace page) and its search of loaded memories with
- * the words typed in Find work. The memory viewer reads both (src/ui/viewer/utils/memory-route.ts: `#/settings`, which
- * opens the first category, and `#/?find=<words>`, which opens the timeline with the words in its find box).
+ * Memory's own pages that My Work links to: its settings (the Workspace page) and Recall, which searches every
+ * saved memory for the words typed in Find work. The memory viewer reads both (src/ui/viewer/utils/memory-route.ts).
+ * `#/?find=<words>`, which only searches the loaded timeline, is still read for older links.
  */
 export const MEMORY_SETTINGS_ADDRESS = `${MEMORY_PLACE.address}#/settings`
-export const memoryFindAddress = (words: string): string => `${MEMORY_PLACE.address}#/?find=${encodeURIComponent(words)}`
+export const memoryFindAddress = (words: string): string => `${MEMORY_PLACE.address}#/recall?q=${encodeURIComponent(words)}`
 
 /**
  * Find work, My Work's page (`?view=find`), as the memory viewer's bar links to it: Memory draws the same bar, and its

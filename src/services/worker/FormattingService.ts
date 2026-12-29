@@ -2,11 +2,23 @@
 import type { ObservationSearchResult, SessionSummarySearchResult, UserPromptSearchResult } from '../sqlite/types.js';
 import { ModeManager } from '../domain/ModeManager.js';
 import { logger } from '../../utils/logger.js';
+import type { MemoryStanding } from '../../ui/memory-standing.js';
 import { formatTime } from '../../shared/timeline-formatting.js';
 
 const CHARS_PER_TOKEN_ESTIMATE = 4;
 
 export const singleLineTitle = (value: string): string => value.replace(/[\r\n\u2028\u2029]+/g, ' ');
+
+/** What a title in an agent's index is followed by when a person settled that the memory no longer holds. */
+const STANDING_NOTE: Record<MemoryStanding, (replacedBy: number | null | undefined) => string> = {
+  holds: () => '',
+  replaced: by => (by ? ` [replaced by #${by}]` : ' [replaced]'),
+  retired: () => ' [no longer true]',
+};
+
+function observationTitle(obs: ObservationSearchResult): string {
+  return singleLineTitle(obs.title || 'Untitled') + STANDING_NOTE[obs.standing ?? 'holds'](obs.replaced_by);
+}
 
 export class FormattingService {
   formatSearchTips(): string {
@@ -34,7 +46,7 @@ Tips:
     const id = `#${obs.id}`;
     const time = formatTime(obs.created_at_epoch);
     const icon = ModeManager.getInstance().getTypeIcon(obs.type);
-    const title = singleLineTitle(obs.title || 'Untitled');
+    const title = observationTitle(obs);
     const readTokens = this.estimateReadTokens(obs);
     const workEmoji = ModeManager.getInstance().getWorkEmoji(obs.type);
     const workTokens = obs.discovery_tokens || 0;
@@ -78,7 +90,7 @@ Tips:
     const id = `#${obs.id}`;
     const time = formatTime(obs.created_at_epoch);
     const icon = ModeManager.getInstance().getTypeIcon(obs.type);
-    const title = singleLineTitle(obs.title || 'Untitled');
+    const title = observationTitle(obs);
     const readTokens = this.estimateReadTokens(obs);
 
     const timeDisplay = time === lastTime ? '″' : time;

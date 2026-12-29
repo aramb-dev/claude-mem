@@ -47,6 +47,7 @@ export function renderRulesAndToolsFile(fetchByIdSupported: boolean): string {
     '## Reading the startup timeline',
     "The SessionStart message is this project's recent claude-mem timeline, grouped by day, oldest first; the newest entry is last.",
     'Format: ID TIME TYPE TITLE (a `"` time is the same as the row above)',
+    ...(fetchByIdSupported ? ['"Still holds" above it lists older decisions and pinned (📌) memories with a date; ones that were replaced are left out.'] : []),
     `Legend: 🎯session ${typeLegend}`,
     `Mode: ${mode.name} (${ModeManager.getInstance().getActiveModeId()})`,
     fetchLine,

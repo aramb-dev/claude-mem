@@ -185,6 +185,7 @@ function provider(claimed: () => PendingMessageWithId[]) {
     getCloudSync: () => ({ notify: () => { cloudNotifies++; } }),
   };
   const sessionManager = {
+    claimNextObservation: () => null,
     getClaimedMessages: claimed,
     confirmClaimedMessages: async () => { confirmHook(); confirmed++; return 1; },
     resetProcessingToPending: async () => 0,

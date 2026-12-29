@@ -48,6 +48,7 @@ what the program does at run time.
 | The owner's focus edits (`POST /api/work-view/focus` actions, sub focus edits included) | `WORK_VIEW_FOCUS_ACTIONS` in `src/shared/work-view-focus-actions.ts` | the route's request check in `WorkViewRoutes.ts`, My Work's `FocusChange` and its sample source |
 | The top bar's places and My Work's page ids | `MY_WORK_PLACE_IDS` in `src/ui/app-places.ts`, then `WORK_VIEW_SECTIONS` in `src/shared/work-view-pages.ts` | My Work's bar and routes, Memory's bar, the worker's usage check (`WORK_VIEW_USAGE_VIEWS`) |
 | My Work's request groups (Needs you, Working, Idle, Shipped), a request page's doors, My Rules' tabs | `CARD_GROUPS` in `live/card-groups.ts`, `REQUEST_PARTS` in `live/request-page.ts`, `RULES_TABS` in `live/rules-page.ts` (all under `src/ui/my-work/src`) | the route (`?status=`, `?part=`, `?tab=`), the tabs and their words |
+| Whether a saved memory still holds, and what a person can do about it | `MEMORY_STANDINGS` and `CURATION_ACTIONS` in `src/ui/memory-standing.ts` | `applyCuration`, its one writer, the recall and curation request checks, SessionStart, agent search, and Recall's words in `src/ui/viewer/utils/recall.ts` |
 | Where a Memory session's name comes from | `SESSION_NAME_SOURCES` in `src/ui/viewer/utils/sessions.ts` | the session list and page, and the words in `SESSION_NAME_SOURCE_WORDS` |
 
 My Work compiles on its own settings and cannot load every worker file. A

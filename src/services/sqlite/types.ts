@@ -1,4 +1,5 @@
 
+import type { MemoryStanding } from '../../ui/memory-standing.js';
 export interface ObservationRow {
   id: number;
   memory_session_id: string;
@@ -72,6 +73,9 @@ export interface SearchOptions extends SearchFilters {
 export interface ObservationSearchResult extends ObservationRow {
   rank?: number; 
   score?: number; 
+  /** Present only when a person settled that the memory no longer holds. */
+  standing?: Exclude<MemoryStanding, 'holds'>;
+  replaced_by?: number | null;
 }
 
 export interface SessionSummarySearchResult extends SessionSummaryRow {

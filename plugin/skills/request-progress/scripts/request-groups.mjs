@@ -1155,6 +1155,8 @@ var init_SettingsDefaultsManager = __esm({
         // 'claude' (the Anthropic plan; '' means this too) | 'codex' (the local Codex CLI's ChatGPT login) | 'gemini' | 'openrouter' | 'openai-compatible' | 'off': where observer work goes while the selected provider cannot serve (spent allowance, rate limit or over capacity past its retries, outage, repeated unusable replies). Claude is used only when a Claude login or key exists; Codex only when a ChatGPT login exists. Values: QUOTA_FALLBACK_OPTIONS in src/ui/provider-options.ts
         CLAUDE_MEM_QUOTA_FALLBACK_MODEL: "",
         // Claude model for a Claude fallback run; '' = CLAUDE_MEM_MODEL and tier routing. Ignored for other fallbacks (only ClaudeProvider reads modelOverride)
+        CLAUDE_MEM_LOCAL_ENDPOINT_CLAUDE_FALLBACK: "false",
+        // 'true' lets an observer on a local endpoint (Ollama, LM Studio) fall back to Claude; off, saving pauses and its work stays on this network
         CLAUDE_MEM_QUOTA_FALLBACK_AUTH_METHOD: "",
         // '' (off) | 'subscription' | 'api-key': the Claude credential to run on while the primary one is held for quota. 'subscription': the Claude Code login, for a spent ANTHROPIC_API_KEY. 'api-key': ANTHROPIC_FALLBACK_API_KEY from .env, for a login that is spent or paused by the quota guard. Tried before CLAUDE_MEM_QUOTA_FALLBACK_PROVIDER
         CLAUDE_MEM_QUOTA_THRESHOLD_FIVE_HOUR: "0.95",
@@ -1183,6 +1185,8 @@ var init_SettingsDefaultsManager = __esm({
         CLAUDE_MEM_CONTEXT_FULL_COUNT: "0",
         CLAUDE_MEM_CONTEXT_FULL_FIELD: "narrative",
         CLAUDE_MEM_CONTEXT_SESSION_COUNT: "10",
+        CLAUDE_MEM_CONTEXT_STANDING_COUNT: "5",
+        // Older decisions that still hold, shown above the timeline with every pinned memory. 0 = no section
         CLAUDE_MEM_CONTEXT_SHOW_LAST_SUMMARY: "true",
         CLAUDE_MEM_CONTEXT_SHOW_LAST_MESSAGE: "false",
         CLAUDE_MEM_CONTEXT_MAIN_AGENT_ONLY: "true",

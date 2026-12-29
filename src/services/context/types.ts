@@ -39,6 +39,8 @@ export interface ContextConfig {
   totalObservationCount: number;
   fullObservationCount: number;
   sessionCount: number;
+  /** Older decisions shown above the timeline, beside the pinned memories. Absent or 0 = no section. */
+  standingCount?: number;
 
   showReadTokens: boolean;
   showWorkTokens: boolean;

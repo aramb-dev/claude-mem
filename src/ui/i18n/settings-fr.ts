@@ -240,4 +240,6 @@ export const settingsFr: Record<string, string> = {
   'Copy preview': 'Copier l’aperçu',
   'Leave without saving? Your 1 unsaved change will be lost.': 'Quitter sans enregistrer ? Votre modification non enregistrée sera perdue.',
   'Leave without saving? Your {count} unsaved changes will be lost.': 'Quitter sans enregistrer ? Vos {count} modifications non enregistrées seront perdues.',
+  'Let a local endpoint fall back to Claude': 'Autoriser un point d’accès local à basculer vers Claude',
+  'Off: when an endpoint on this computer or your network cannot serve, saving pauses and nothing is sent to Anthropic.': 'Désactivé : quand un point d’accès sur cet ordinateur ou votre réseau ne répond pas, l’enregistrement est suspendu et rien n’est envoyé à Anthropic.',
 };
