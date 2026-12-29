@@ -40,6 +40,10 @@ marketplace auto-update are disabled to prevent competing installations.
 Failures are recorded in `~/.claude-mem/logs/aramb-fork-update.log`. The job
 requires the worker on port 37701 and defers when it cannot confirm idleness.
 After a new plugin version is installed, restart the host apps to load it.
+Claude Code does not install the plugin's packages on an update, so the job does
+that too. If a session still reports missing plugin dependencies, run the `node`
+command in the message. Do not run `npx claude-mem install`: it installs the
+upstream package and points the marketplace entry back at upstream.
 
 ## Built-in updater removed
 
@@ -63,3 +67,15 @@ the updater prints a note about it.
 The auto-update state file and its reader are gone too: `src/services/auto-update/`
 is empty, so the SessionStart launcher no longer warns about an interrupted
 install and unreachable hooks no longer hold back for a planned restart.
+
+## Recall and memory standing
+
+Since `17.2.1-aramb.5` a saved memory can be pinned, corrected, or marked as
+replaced or no longer true. The viewer's Recall page is where a person does it;
+agents read the marks and cannot set them. `docs/architecture/memory-standing.md`
+has the design. Upstream merges are likely to touch `SearchManager.ts`,
+`ContextBuilder.ts` and `App.tsx`.
+
+An observer on a local OpenAI-compatible endpoint no longer falls back to Claude
+by default. Set `CLAUDE_MEM_LOCAL_ENDPOINT_CLAUDE_FALLBACK` to `true` for the
+upstream behavior.

@@ -240,4 +240,6 @@ export const settingsRu: Record<string, string> = {
   'Copy preview': 'Копировать предпросмотр',
   'Leave without saving? Your 1 unsaved change will be lost.': 'Уйти без сохранения? Единственное несохранённое изменение будет потеряно.',
   'Leave without saving? Your {count} unsaved changes will be lost.': 'Уйти без сохранения? Несохранённые изменения ({count}) будут потеряны.',
+  'Let a local endpoint fall back to Claude': 'Разрешить локальному эндпоинту переключаться на Claude',
+  'Off: when an endpoint on this computer or your network cannot serve, saving pauses and nothing is sent to Anthropic.': 'Выключено: если эндпоинт на этом компьютере или в вашей сети не отвечает, сохранение приостанавливается и в Anthropic ничего не отправляется.',
 };

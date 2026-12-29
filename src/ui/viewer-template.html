@@ -1529,6 +1529,144 @@
     }
     /* ==== end Phase 11 · sessions ==== */
 
+    /* ==== Recall (RecallPage, MemoryDossier) ==== */
+    /* Memory kept as a corrected manuscript. What no longer holds is struck through in the brand's red, and what holds
+       now is written in under it after a proofreader's caret, so a page of decisions reads as true or not at a glance.
+       The words say it as well ("Replaced", a visually hidden "No longer holds"): never the line or the colour alone. */
+    .recall-link { color: var(--color-text-primary); text-decoration: none; overflow-wrap: anywhere; }
+    .recall-link:hover { text-decoration: underline; text-decoration-color: var(--color-accent-primary); text-underline-offset: 3px; }
+    .recall-link > svg { margin-left: 4px; color: var(--color-text-tertiary); vertical-align: -3px; }
+    .recall-struck { color: var(--color-text-secondary); text-decoration: line-through; text-decoration-color: var(--color-tone-brand); text-decoration-thickness: 2px; }
+    .recall-caret { flex: none; align-self: flex-start; margin-top: 3px; color: var(--color-tone-brand); }
+    .recall-now { display: flex; align-items: baseline; gap: 6px; margin: 2px 0 0; font-size: 15px; font-weight: 570; line-height: 1.45; }
+    .recall-pinned { display: inline-flex; align-items: center; gap: 4px; color: var(--color-accent-primary); font-weight: 600; }
+
+    .recall-columns { display: grid; padding-top: 8px; grid-template-columns: minmax(0, 1fr); gap: 0 44px; align-items: start; }
+    .recall-column { min-width: 0; }
+    .recall-block + .recall-block { margin-top: 40px; }
+    .recall-block > .mem-meta { max-width: 62ch; margin: 6px 0 0; }
+    .recall-list { margin: 0; padding: 0; list-style: none; }
+    .recall-block .recall-list { margin-top: 12px; }
+    .recall-block .mem-sectionline { margin-bottom: 0; }
+    .recall-list > li { border-top: 1px solid var(--color-border-secondary); }
+    .recall-left-title { margin: 10px 0 4px; font-size: 18px; font-weight: 575; line-height: 1.4; }
+    .recall-block--left .mem-record-text + .mem-record-text { margin-top: 6px; }
+    .recall-block--left .mem-meta { margin-top: 8px; }
+
+    .recall-line { display: flex; align-items: flex-start; gap: 14px; min-width: 0; padding: 13px 10px 13px 0; }
+    /* The memory open beside the list: a green row with an edge in the margin, so nothing in the row moves. */
+    .recall-list > li:has(> .recall-line[aria-current="true"]) { background: var(--color-tone-green-bg); box-shadow: -14px 0 0 var(--color-tone-green-bg), -17px 0 0 var(--color-tone-green); }
+    .recall-line-body { flex: 1; min-width: 0; }
+    .recall-line-title { font-size: 16px; font-weight: 570; line-height: 1.4; }
+    .recall-project .recall-line-title { display: flex; align-items: center; justify-content: space-between; min-height: 48px; }
+    .recall-excerpt, .recall-answers-for { margin: 3px 0 0; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+    .recall-excerpt { color: var(--color-text-secondary); }
+    .recall-answers-for { color: var(--color-accent-primary); font-weight: 570; }
+    .recall-block > .mem-textbtn { margin-left: -5px; }
+    .recall-said { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; margin: 6px 0 0; color: var(--color-text-primary); font-size: 15px; font-weight: 570; }
+    .recall-said:focus { outline: none; }
+    .recall-tally p { margin: 0 0 10px; }
+    .recall-result { display: flex; align-items: flex-start; }
+    .recall-result .recall-line { flex: 1; }
+    .recall-choose { display: flex; flex: none; align-items: center; justify-content: center; width: 44px; min-height: 58px; margin-left: -13px; cursor: pointer; }
+    .recall-choose input { width: 18px; height: 18px; accent-color: var(--color-accent-primary); }
+    .recall-bulk { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 16px; margin-top: 12px; padding: 6px 14px; border: 1px solid var(--color-border-control); border-radius: 10px; background: var(--color-bg-card); }
+    .recall-bulk p { margin: 0; color: var(--color-text-primary); font-size: 14px; font-weight: 600; }
+
+    /* The question about two memories: the older claim, the later one written in under it, the two answers. */
+    .recall-pair { padding: 14px 0; }
+    .recall-question-pair { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; margin: 4px 0 0; font-size: 15px; font-weight: 570; line-height: 1.45; }
+    .recall-question-pair > .recall-link { flex: 0 1 auto; min-width: 0; max-width: calc(100% - 20px); }
+    .recall-question-pair .mem-meta { font-weight: 400; }
+    .recall-question > .mem-meta { margin: 4px 0 0; overflow-wrap: anywhere; }
+    .recall-quote { margin: 8px 0 0; padding: 2px 0 2px 14px; border-left: 2px solid var(--color-border-control); color: var(--color-text-secondary); font-size: 15px; line-height: 1.55; overflow-wrap: anywhere; }
+    .recall-answers { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: 8px; }
+    .recall-failure { margin: 10px 0; color: var(--color-accent-error); font-size: 15px; line-height: 1.5; }
+    .recall-failure p { margin: 0 0 10px; }
+
+    .recall-dossier { min-width: 0; }
+    .recall-dossier-skeleton { padding: 20px 0; }
+    .recall-close { color: var(--color-text-secondary); }
+    .recall-close-back { align-items: center; gap: 4px; }
+    .recall-dossier-line { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 0; }
+    .recall-kind { font-weight: 600; }
+    .recall-kind[data-tone="green"] { color: var(--color-tone-green); }
+    .recall-kind[data-tone="blue"] { color: var(--color-tone-blue); }
+    .recall-kind[data-tone="purple"] { color: var(--color-tone-purple); }
+    .recall-kind[data-tone="amber"] { color: var(--color-tone-amber); }
+    .recall-kind[data-tone="brand"] { color: var(--color-tone-brand); }
+    .recall-dossier-title { margin: 8px 0 0; color: var(--color-text-primary); font-size: 28px; font-weight: 575; line-height: 1.18; letter-spacing: -0.035em; overflow-wrap: anywhere; }
+    .recall-dossier-title:focus { outline: none; }
+    .recall-standing { margin-top: 14px; padding: 12px 16px; border-left: 3px solid var(--color-tone-brand); background: var(--color-tone-brand-bg); }
+    .recall-standing p { margin: 0; color: var(--color-text-primary); }
+    .recall-standing > p { font-size: 15px; line-height: 1.5; }
+    .recall-standing > p + .recall-now, .recall-standing > .recall-now { margin-top: 4px; font-size: 17px; }
+    .recall-standing--doubt { border-left-color: var(--color-tone-amber); background: var(--color-tone-amber-bg); }
+    .recall-standing--doubt .recall-quote { color: var(--color-text-primary); }
+    .recall-standing .recall-question-pair, .recall-standing .recall-question > .mem-meta { margin-top: 4px; }
+    .recall-acts { margin: 8px 0 0 -5px; }
+    .recall-lead { max-width: 65ch; margin: 14px 0 0; color: var(--color-text-secondary); font-size: 17px; line-height: 1.5; overflow-wrap: anywhere; }
+    .recall-section { margin-top: 26px; }
+    .recall-section > .mem-record-heading { margin-bottom: 7px; }
+    .recall-section > .mem-meta { margin: 8px 0 0; overflow-wrap: anywhere; }
+    .recall-files { margin: 0; padding: 0; color: var(--color-text-primary); font-family: var(--font-terminal); font-size: 14px; line-height: 1.7; list-style: none; overflow-wrap: anywhere; }
+    .recall-files .mem-meta { font-family: var(--font-sans); }
+    .recall-prompt { color: var(--color-text-primary); white-space: pre-line; }
+    .recall-prompt .mem-meta { display: block; }
+
+    /* One line of time: earlier work above, this memory, later work below. */
+    .recall-thread { margin: 0; padding: 0; list-style: none; }
+    .recall-thread-row { position: relative; display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: 0 26px; padding: 7px 0; font-size: 15px; line-height: 1.45; }
+    .recall-thread-row::before { content: ''; position: absolute; top: 0; bottom: 0; left: 160px; width: 1px; background: var(--color-border-control); }
+    .recall-thread-row:first-child::before { top: 16px; }
+    .recall-thread-row:last-child::before { bottom: calc(100% - 16px); }
+    .recall-thread-row::after { content: ''; position: absolute; top: 14px; left: 157px; width: 7px; height: 7px; border-radius: 50%; background: var(--color-border-control); }
+    .recall-thread-row[aria-current="true"]::after { top: 12px; left: 155px; width: 11px; height: 11px; background: var(--color-accent-primary); }
+    .recall-thread-when { color: var(--color-text-secondary); font-size: 14px; line-height: 1.55; }
+    .recall-thread-files { display: block; color: var(--color-text-secondary); font-family: var(--font-terminal); font-size: 13px; overflow-wrap: anywhere; }
+    .recall-history { display: grid; gap: 6px; margin: 0; padding: 0; font-size: 15px; line-height: 1.5; list-style: none; }
+    .recall-history li { display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: 0 26px; }
+
+    .recall-form { display: grid; gap: 6px; margin-top: 12px; padding: 16px 18px 18px; border: 1px solid var(--color-border-control); border-radius: 10px; background: var(--color-bg-card); }
+    .recall-form p { margin: 0; }
+    .recall-form label { margin-top: 8px; color: var(--color-text-primary); font-size: 15px; font-weight: 570; }
+    .recall-form input, .recall-form textarea { width: 100%; min-height: 44px; padding: 9px 12px; border: 1px solid var(--color-border-control); border-radius: 8px; background: var(--color-bg-primary); color: var(--color-text-primary); font: inherit; font-size: 16px; line-height: 1.5; resize: vertical; }
+    .recall-form input:focus-visible, .recall-form textarea:focus-visible { outline: 3px solid var(--color-accent-focus); outline-offset: 2px; }
+    .recall-form--line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+    .recall-form--line label { flex: 1 1 100%; margin: 0; }
+    .recall-form--line input { width: 130px; }
+
+    /* Two columns while a memory is open on a desktop: the list keeps its place, the memory reads beside it. */
+    .recall--open .recall-page { max-width: 1480px; }
+    .recall--open .recall-columns { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
+    .recall-beside { position: sticky; top: 0; max-height: calc(100dvh - 72px); padding: 12px 6px 40px 34px; border-left: 1px solid var(--color-border-primary); overflow-y: auto; animation: recall-open .16s ease-out; }
+    .recall-close { float: right; justify-content: center; width: 44px; }
+    .recall-close-back { display: none; }
+    @keyframes recall-open { from { opacity: 0; transform: translateX(10px); } }
+    @media (prefers-reduced-motion: reduce) { .recall-beside { animation: none; } }
+    /* Narrower: the open memory takes the page, with one way back to the list. */
+    @media (max-width: 1023px) {
+      .recall--open .recall-columns { grid-template-columns: minmax(0, 1fr); }
+      .recall--open .recall-top, .recall--open .recall-column { display: none; }
+      .recall-beside { position: static; max-height: none; padding: 0; border-left: 0; overflow: visible; }
+      .recall-close { float: none; width: auto; margin-bottom: 6px; }
+      .recall-close-back { display: inline-flex; }
+      .recall-close-x { display: none; }
+    }
+    @media (max-width: 767px) {
+      .recall-dossier-title { font-size: 24px; }
+      .recall-block + .recall-block { margin-top: 30px; }
+      .recall-top .mem-select { flex: 1 1 40%; min-width: 0; }
+      .recall-line { gap: 11px; }
+      .recall-line .mem-mark { display: none; }
+      .recall-line-title { display: inline-block; padding: 3px 0; }
+      .recall-thread-row { grid-template-columns: minmax(0, 1fr); padding-left: 22px; }
+      .recall-thread-row::before { left: 3px; }
+      .recall-thread-row::after { left: 0; }
+      .recall-thread-row[aria-current="true"]::after { left: -2px; }
+      .recall-history li { grid-template-columns: minmax(0, 1fr); }
+    }
+    /* ==== end Recall ==== */
     /* ==== Phase 11 · settings (settings page, context preview) ==== */
     /* Memory settings (#/settings/<category>) and the saved context preview (#/context-preview), two pages in Codex's
        900px reading column (ContextSettingsModal.tsx SettingsPage, ContextPreviewPage.tsx). The categories are a column
@@ -1583,7 +1721,7 @@
     .settings-page .display-subsection { display: flex; flex-direction: column; gap: 15px; }
     .settings-advanced-options summary { display: flex; align-items: center; gap: 8px; min-height: 44px; color: var(--color-text-secondary); font-size: 15px; font-weight: 600; cursor: pointer; list-style: none; }
     .settings-advanced-options summary::-webkit-details-marker { display: none; }
-    .settings-advanced-options summary::before { content: '+'; display: grid; place-items: center; width: 24px; height: 24px; border: 1px solid var(--color-border-primary); border-radius: 7px; font-size: 18px; font-weight: 400; }
+    .settings-advanced-options summary::before { content: '+'; display: grid; place-items: center; width: 24px; height: 24px; border: 1px solid var(--color-border-primary); border-radius: 6px; font-size: 18px; font-weight: 400; }
     .settings-advanced-options[open] summary::before { content: '−'; }
     .settings-advanced-options > .form-field { margin-top: 18px; }
     .settings-advanced-options summary:focus-visible { outline: 3px solid var(--color-accent-focus); outline-offset: 2px; border-radius: 6px; }

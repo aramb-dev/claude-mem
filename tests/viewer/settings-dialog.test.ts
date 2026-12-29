@@ -110,7 +110,7 @@ describe('number fields', () => {
     const modal = readFileSync(join(REPO, 'src/ui/viewer/components/ContextSettingsModal.tsx'), 'utf-8');
     // A range like "(0-200)" typed in a help text would drift from the bounds the field checks.
     expect(modal.match(/t\((['"])[^'"]*\(\d+\s*[-–]\s*\d+\)[^'"]*\1\)/g) ?? []).toEqual([]);
-    expect((modal.match(/\(\{min\}-\{max\}\)/g) ?? []).length).toBe(5);
+    expect((modal.match(/\(\{min\}-\{max\}\)/g) ?? []).length).toBe(6);
     for (const catalog of [settingsZh, settingsKo, settingsFr]) {
       expect(Object.keys(catalog).filter(key => /\(\d+\s*[-–]\s*\d+\)/.test(key))).toEqual([]);
     }

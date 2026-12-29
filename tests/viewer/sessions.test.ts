@@ -97,7 +97,15 @@ describe('view routes (design pass Phase 11: every Memory page has its own addre
     const hashOf = (address: string) => address.slice(address.indexOf('#'));
     expect(MEMORY_SETTINGS_ADDRESS.startsWith(`${MEMORY_PLACE.address}#`)).toBe(true);
     expect(parseViewRoute(hashOf(MEMORY_SETTINGS_ADDRESS))).toEqual({ view: 'settings', section: SETTINGS_SECTIONS[0] });
-    expect(parseViewRoute(hashOf(memoryFindAddress('focus links')))).toEqual({ view: 'timeline', find: 'focus links' });
+    expect(parseViewRoute(hashOf(memoryFindAddress('focus links')))).toEqual({ view: 'recall', q: 'focus links', project: '', type: '', standing: '', id: null });
+    expect(parseViewRoute('#/?find=focus%20links')).toEqual({ view: 'timeline', find: 'focus links' });
+  });
+
+  it('keeps a Recall address whole, leaves out what is empty and drops what it does not know', () => {
+    const route = { view: 'recall', q: 'why redis?', project: 'acme/api', type: 'decision', standing: 'replaced', id: 21 } as const;
+    expect(parseViewRoute(routeHash(route))).toEqual(route);
+    expect(routeHash({ ...route, q: '', type: '', standing: '', id: null })).toBe('#/recall?project=acme%2Fapi');
+    expect(parseViewRoute('#/recall?standing=maybe&id=-3')).toEqual({ view: 'recall', q: '', project: '', type: '', standing: '', id: null });
   });
 
   it('puts each tab\'s pages under it and no tab over settings, preview or logs', () => {

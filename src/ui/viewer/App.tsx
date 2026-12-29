@@ -12,6 +12,7 @@ import { SessionList } from './components/SessionList';
 import { SessionDetailPage } from './components/SessionDetailPage';
 import { SettingsPage } from './components/ContextSettingsModal';
 import { ContextPreviewPage } from './components/ContextPreviewPage';
+import { RecallPage } from './components/RecallPage';
 import { LogsPage } from './components/LogsPage';
 import { WelcomeCard, getStoredWelcomeDismissed, setStoredWelcomeDismissed } from './components/WelcomeCard';
 import { useSSE, type MemoryChange } from './hooks/useSSE';
@@ -38,7 +39,7 @@ import {
   type SessionRef,
   type SessionScopedRow,
 } from './utils/sessions';
-import { parseViewRoute, sessionHash, sessionsHash, tabOfRoute, timelineHash, type ViewRoute } from './utils/memory-route';
+import { parseViewRoute, recallHash, sessionHash, sessionsHash, tabOfRoute, timelineHash, type RecallRoute, type ViewRoute } from './utils/memory-route';
 
 /** What the feed shows: the project timeline, or one session's rows. */
 interface FeedScope {
@@ -105,6 +106,8 @@ export function App() {
   const refreshLatestRef = useRef(false);
   const runResyncRef = useRef<() => Promise<void>>(async () => {});
   const disposedRef = useRef(false);
+  /** Counts changes to saved memory, for Recall, which reads its own answers from the worker. */
+  const [memoryVersion, setMemoryVersion] = useState(0);
   const [connectionWaitExpired, setConnectionWaitExpired] = useState(false);
   const [route, setRoute] = useState<ViewRoute>(() => parseViewRoute(window.location.hash));
   // The Sessions list keeps the last timeline/session scope, so switching back
@@ -172,6 +175,7 @@ export function App() {
   }
 
   function queueDataRefresh(change: MemoryChange): void {
+    setMemoryVersion(previous => previous + 1);
     // The initial baseline starts after stream admission. If HTTP already
     // started via the outage fallback, this first connection must catch up.
     if (!initialReadStartedRef.current) return;
@@ -296,6 +300,13 @@ export function App() {
     if (shown.view === 'timeline' && (shown.find ?? '') === words) return;
     window.history.replaceState(window.history.state, '', timelineHash(words));
   }, [route, timelineQuery]);
+
+  /** Recall's address is its state. Typing replaces it, so Back leaves in one step; opening a memory or a project adds to it. */
+  const setRecallRoute = useCallback((next: RecallRoute, how: 'open' | 'replace') => {
+    if (how === 'open') { navigate(recallHash(next)); return; }
+    window.history.replaceState(window.history.state, '', recallHash(next));
+    setRoute(parseViewRoute(window.location.hash));
+  }, []);
 
   const refreshCatalog = catalog.refresh;
   useEffect(() => {
@@ -556,10 +567,10 @@ export function App() {
   const tabs = (
     <>
       <header className="mem-pagehead">
-        <h1 className="mem-title" tabIndex={-1}>{route.view === 'timeline' ? t('Memory timeline') : t('Sessions')}</h1>
+        <h1 className="mem-title" tabIndex={-1}>{route.view === 'timeline' ? t('Memory timeline') : route.view === 'recall' ? t('Recall') : t('Sessions')}</h1>
         {route.view === 'sessions' && <p className="mem-leadtext">{t('Revisit one agent conversation and what it saved.')}</p>}
       </header>
-      {activeTab && <ViewTabs active={activeTab} />}
+      {activeTab && <ViewTabs active={activeTab} project={currentFilter} />}
       {notices}
     </>
   );
@@ -606,6 +617,7 @@ export function App() {
           {interpolate(t('{count} of the {total} loaded memories match. Older memories are not searched until they load.'), {
             count: formatCount(timelineItems.length), total: formatCount(feedItems.length),
           })}
+          {timelineQuery.trim() && <>{' '}<a className="recall-link" href={recallHash({ q: timelineQuery.trim(), project: currentFilter })}>{t('Search every memory')}</a></>}
         </p>
       )}
     </>
@@ -617,7 +629,10 @@ export function App() {
       : undefined;
 
   let content: React.ReactNode;
-  if (route.view === 'sessions') {
+  if (route.view === 'recall') {
+    content = <RecallPage header={tabs} route={route} projects={projects} version={memoryVersion} onRoute={setRecallRoute}
+      onDeleted={id => removeDeletedItem('observation', id)} />;
+  } else if (route.view === 'sessions') {
     content = (
       <SessionList
         header={tabs}

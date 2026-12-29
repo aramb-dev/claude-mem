@@ -62,6 +62,15 @@ const REINSTALL_FIX = 'Fix: run `npx claude-mem install`, then restart Claude Co
 const RESTART_FIX = 'Fix: restart Claude Code from a new terminal so it picks up the updated PATH.';
 const MISSING_DEPENDENCIES_LOG_LIMIT = 5;
 
+/**
+ * Installs into this plugin root with the script Setup uses. Not
+ * `npx claude-mem install`: that runs the published package, which registers
+ * its own marketplace and would replace a plugin installed from a fork.
+ */
+function installDependenciesFix(pluginRoot: string): string {
+  return `Fix: run \`node "${join(pluginRoot, 'scripts', 'version-check.js')}"\`, then restart Claude Code.`;
+}
+
 interface EnsureLauncherFailure {
   reason: string;
   fix: string;
@@ -173,7 +182,7 @@ function missingDependenciesFailure(pluginRoot: string): EnsureLauncherFailure |
   const remainingCount = missingDependencies.length - MISSING_DEPENDENCIES_LOG_LIMIT;
   return {
     reason: `plugin dependencies are missing (${listedDependencies}${remainingCount > 0 ? `, +${remainingCount} more` : ''})`,
-    fix: REINSTALL_FIX,
+    fix: installDependenciesFix(pluginRoot),
   };
 }
 

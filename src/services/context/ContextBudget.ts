@@ -51,7 +51,8 @@ export interface ContextBudgetResult {
  * kept to the end, a long one leaves the block over the limit after every
  * other reduction. Only then do we start losing timeline entries, sessions
  * before observations, because an observation is the smaller unit and the one
- * the timeline is mostly made of.
+ * the timeline is mostly made of. The decisions that still hold go last: a few
+ * lines that nothing else in the block says.
  */
 function reduceConfig(config: ContextConfig, observationCount: number): { config: ContextConfig; observationCount: number } | null {
   if (config.fullObservationCount > 0) {
@@ -68,6 +69,9 @@ function reduceConfig(config: ContextConfig, observationCount: number): { config
   }
   if (observationCount > 1) {
     return { config, observationCount: Math.floor(observationCount / 2) };
+  }
+  if (config.standingCount) {
+    return { config: { ...config, standingCount: 0 }, observationCount };
   }
   return null;
 }

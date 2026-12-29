@@ -238,4 +238,6 @@ export const settingsPtBr: Record<string, string> = {
   'Copy preview': 'Copiar prévia',
   'Leave without saving? Your 1 unsaved change will be lost.': 'Sair sem salvar? Uma alteração será perdida.',
   'Leave without saving? Your {count} unsaved changes will be lost.': 'Sair sem salvar? Suas {count} alterações serão perdidas.',
+  'Let a local endpoint fall back to Claude': 'Permitir que um endpoint local recorra ao Claude',
+  'Off: when an endpoint on this computer or your network cannot serve, saving pauses and nothing is sent to Anthropic.': 'Desativado: quando um endpoint neste computador ou na sua rede não pode atender, o salvamento é pausado e nada é enviado à Anthropic.',
 };

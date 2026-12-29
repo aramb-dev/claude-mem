@@ -19,6 +19,7 @@ import { logger } from '../../utils/logger.js';
 import { getProjectContext } from '../../utils/project-name.js';
 import { normalizePlatformSource } from '../../shared/platform-source.js';
 import { SQLITE_BUSY_TIMEOUT_MS, openReaderDatabase } from '../sqlite/connection.js';
+import { hasCurationTables } from '../memory/standing/curation-store.js';
 import { projectReadKeys } from '../sqlite/project-read-keys.js';
 
 import type {
@@ -51,6 +52,7 @@ import {
   type HumanTimelineEntry,
 } from './sections/TimelineRenderer.js';
 import { shouldShowSummary, renderSummaryFields } from './sections/SummaryRenderer.js';
+import { queryStanding, renderStanding, type StandingItem } from './StandingSection.js';
 import { renderPreviouslySection } from './sections/PreviouslyRenderer.js';
 import { renderAgentEmptyState } from './formatters/AgentFormatter.js';
 import { renderHumanEmptyState } from './formatters/HumanFormatter.js';
@@ -114,6 +116,7 @@ function initializeDatabase(): Database | null {
 interface AgentLeadSections {
   /** The observer/sync health warning, or `''` when healthy or opted out. */
   healthWarning: string;
+  standing: readonly StandingItem[];
 }
 
 /**
@@ -122,7 +125,7 @@ interface AgentLeadSections {
  */
 interface RenderedContext {
   text: string;
-  /** Where the prior reply starts; the header ends here. */
+  /** Where the prior reply starts; the header and what still holds end here. */
   previousStart: number;
   /** Where the timeline starts; the prior reply ends here. */
   timelineStart: number;
@@ -179,6 +182,7 @@ function buildAgentContextOutput(
   for (const section of [leads.healthWarning]) {
     if (section) output.push(section, '');
   }
+  output.push(...renderStanding(leads.standing, config, false));
   output.push(...renderPreviouslySection(parts.priorMessages, false));
   output.push(...renderAgentTimeline(parts.timeline, parts.fullObservationIds, config));
   if (parts.lastSummary) output.push(...renderSummaryFields(parts.lastSummary, false));
@@ -196,9 +200,10 @@ function buildHumanContextOutput(
   config: ContextConfig,
   cwd: string,
   sessionId: string | undefined,
+  standing: readonly StandingItem[],
 ): RenderedContext {
   const parts = selectContextParts(observations, summaries, config, cwd, sessionId);
-  const output: string[] = [...renderHeader(config, true)];
+  const output: string[] = [...renderHeader(config, true), ...renderStanding(standing, config, true)];
 
   const previousStart = output.join('\n').length + 1;
   output.push(...renderPreviouslySection(parts.priorMessages, true));
@@ -540,15 +545,15 @@ function resolveContextScope(input: ContextInput | undefined, configSnapshot?: C
  * warning and stats. Empty rows render the empty state.
  */
 export function renderContextFromRows(
-  rows: { observations: Observation[]; summaries: SessionSummary[] },
+  rows: { observations: Observation[]; summaries: SessionSummary[]; standing?: StandingItem[] },
   input: ContextInput | undefined,
   forHuman: boolean,
   scope: Pick<ContextScope, 'config' | 'cwd'>,
 ): { text: string; stats: ContextInjectStats | null } {
-  const { observations, summaries } = rows;
+  const { observations, summaries, standing = [] } = rows;
   const { config, cwd } = scope;
 
-  if (observations.length === 0 && summaries.length === 0) {
+  if (observations.length === 0 && summaries.length === 0 && standing.length === 0) {
     return {
       text: forHuman
         ? prependObserverHealthWarning(healthWarningForContext(input, true), renderHumanEmptyState(renderHeader(config, true)))
@@ -567,13 +572,13 @@ export function renderContextFromRows(
     // terminal preview paints this same warning red after truncating (#4252).
     healthWarningForContext(input),
     (items, cfg, healthWarning) =>
-      buildAgentContextOutput(items, summaries, cfg, cwd, input?.session_id, { healthWarning }),
+      buildAgentContextOutput(items, summaries, cfg, cwd, input?.session_id, { healthWarning, standing }),
     input?.full
       ? Number.POSITIVE_INFINITY
       : CONTEXT_OUTPUT_LIMIT - (input?.reserveChars ?? 0),
     Boolean(input?.full),
     forHuman ? (items, cfg) =>
-      buildHumanContextOutput(items, summaries, cfg, cwd, input?.session_id) : undefined
+      buildHumanContextOutput(items, summaries, cfg, cwd, input?.session_id, standing) : undefined
   );
 }
 
@@ -682,9 +687,12 @@ export async function generateContextWithStats(
     // Every key these projects are stored under, including one hop of a merge
     // chain, so a `project merge` brings the merged project's adopted rows along.
     const queryProjects = projectReadKeys(rawDb, scope.projects.length > 1 ? scope.projects : [scope.project]);
-    const observations = queryObservationsMulti(db, queryProjects, scope.config, scope.platformSource);
+    // A read-only open never creates tables, so a database no current worker has opened has none: every memory holds.
+    const curated = hasCurationTables(rawDb);
+    const observations = queryObservationsMulti(db, queryProjects, scope.config, scope.platformSource, curated);
     const summaries = querySummariesMulti(db, queryProjects, scope.config, scope.platformSource);
-    return { ...renderContextFromRows({ observations, summaries }, input, forHuman, scope), readKeys: queryProjects };
+    const standing = curated ? queryStanding(rawDb, queryProjects, scope.config, observations, scope.platformSource) : [];
+    return { ...renderContextFromRows({ observations, summaries, standing }, input, forHuman, scope), readKeys: queryProjects };
   } finally {
     rawDb.close();
   }

@@ -22,6 +22,7 @@
  * fallback, provided it can serve (for Claude: a Claude login or key exists)
  * and is not itself held. Once the window elapses the primary is re-probed and
  * takes the work back. 'off' leaves dispatch waiting on the primary. The
+ * An endpoint on the owner's own network never falls back to Claude by default (CLAUDE_MEM_LOCAL_ENDPOINT_CLAUDE_FALLBACK). The
  * cmem-gateway branch keeps its own marker and runs first, untouched.
  */
 
@@ -41,7 +42,7 @@ import { hasAnthropicApiKey } from '../../shared/EnvManager.js';
 import { resolveOpenAICompatPreset } from '../../shared/openai-compat-presets.js';
 import { isGeminiAvailable, isGeminiSelected } from './GeminiProvider.js';
 import { isOpenRouterAvailable, isOpenRouterSelected, resolveOpenRouterConfig } from './OpenRouterProvider.js';
-import { isOpenAICompatAvailable, isOpenAICompatSelected } from './OpenAICompatProvider.js';
+import { isLocalEndpointUrl, isOpenAICompatAvailable, isOpenAICompatSelected, resolveOpenAICompatConfig } from './OpenAICompatProvider.js';
 import { hasCodexChatGptLogin } from './CodexAppServerClient.js';
 import { CODEX_CLI_SETUP_RECHECK_COOLDOWN_MS, getDependencyStatus, isDependencyStatusInCooldown } from '../../shared/dependency-health.js';
 import { isCodexSelected } from './CodexProvider.js';
@@ -210,6 +211,18 @@ export function routeAroundUnservableProvider(
 }
 
 /**
+ * Whether default Claude fallback would take work off the owner's own network. Someone who runs the observer on Ollama
+ * or LM Studio chose to keep their code at home, and settings files hold 'claude' as a written default, so that value
+ * alone is not consent: CLAUDE_MEM_LOCAL_ENDPOINT_CLAUDE_FALLBACK=true is. A fallback the owner picked by name (codex, gemini,
+ * openrouter) is never a default and stands.
+ */
+function wouldLeaveLocalNetworkUnasked(primary: QuotaProvider, fallback: QuotaFallbackProvider): boolean {
+  if (primary !== 'openai-compatible' || fallback !== 'claude') return false;
+  if (String(SettingsDefaultsManager.loadFromFile(paths.settings()).CLAUDE_MEM_LOCAL_ENDPOINT_CLAUDE_FALLBACK) === 'true') return false;
+  return isLocalEndpointUrl(resolveOpenAICompatConfig(paths.settings()).apiUrl);
+}
+
+/**
  * Where work for `primary` may go while `primary` is held: the configured
  * fallback, when it is a different provider, can serve, and is not itself
  * withholding requests (for any reason). Null otherwise — including when
@@ -225,6 +238,7 @@ export function quotaFallbackTarget(
 ): QuotaFallbackProvider | null {
   const fallback = readQuotaFallbackProvider();
   if (fallback === null || fallback === primary) return null;
+  if (wouldLeaveLocalNetworkUnasked(primary, fallback)) return null;
   if (!isFallbackAvailable(fallback, sessionModel)) return null;
   if (isQuotaCooldownHolding(fallback, nowMs)) return null;
   return fallback;

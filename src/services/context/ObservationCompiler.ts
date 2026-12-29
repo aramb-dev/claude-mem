@@ -20,6 +20,7 @@ import type {
   PriorMessages,
 } from './types.js';
 import { SUMMARY_LOOKAHEAD } from './types.js';
+import { stillHoldsSql } from '../memory/standing/curation-store.js';
 import { CONCEPT_ARRAY_JSON_SQL } from '../sqlite/concept-array-sql.js';
 
 type DatabaseOwner = { db: Database };
@@ -81,7 +82,8 @@ export function queryObservationsMulti(
   db: DatabaseOwner,
   projects: string[],
   config: ContextConfig,
-  platformSource?: string
+  platformSource?: string,
+  onlyHolding = false,
 ): LocalObservation[] {
   // Opt-in ACT-R ranking (CLAUDE_MEM_REINFORCE_ALPHA > 0): fetch a wider
   // recency pool and let re-confirmed older observations climb into the
@@ -94,6 +96,7 @@ export function queryObservationsMulti(
     projects,
     excludeSubagents: config.mainAgentOnly,
     withReinforcementDates: alpha > 0,
+    onlyHolding,
   });
   return rankByStrength(pool, config.totalObservationCount, alpha);
 }
@@ -122,6 +125,8 @@ export function queryObservationsNewest(
     excludeSubagents?: boolean;
     /** Also select the reinforcement history (only needed while ranking is on). */
     withReinforcementDates?: boolean;
+    /** Leave out memories a person marked as replaced or no longer true. Needs the curation tables. */
+    onlyHolding?: boolean;
   }
 ): LocalObservation[] {
   const typeArray = Array.from(config.observationTypes);
@@ -154,7 +159,9 @@ export function queryObservationsNewest(
 
   // Match the keyword reader: legacy concepts can be plain or JSON strings.
   // Normalize before json_each so malformed JSON cannot fail the whole query.
+  const settledFilter = options.onlyHolding ? `AND ${stillHoldsSql('o')}` : '';
   const filterSql = `(? IS NULL OR s.platform_source = ?)
+      ${settledFilter}
       ${agentFilter}
       AND (${manualClause} (
         type IN (${typePlaceholders})
